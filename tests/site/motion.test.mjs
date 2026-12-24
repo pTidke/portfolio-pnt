@@ -68,8 +68,13 @@ const nothingLeft = async (p) => {
 const linesTouch = (p) =>
   p.evaluate(() => {
     const gs = [...document.querySelectorAll("[data-line]")];
+    const parent = document.querySelector("button[data-parent]"), from = (parent ?? document.querySelector("h1")).getBoundingClientRect();
+    const beside = document.querySelector("[data-box]:not([data-parent])").getBoundingClientRect().x > from.right;
     return gs.length > 0 && gs.every((g) => {
-      const path = g.querySelector("path"), end = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM());
+      const path = g.querySelector("path"), at = (l) => path.getPointAtLength(l).matrixTransform(path.getScreenCTM());
+      const start = at(0), end = at(path.getTotalLength());
+      // side by side, a line leaves from the middle of the name or of the section's box
+      if (beside && (Math.abs(start.y - from.y - from.height / 2) > 1.5 || Math.abs(start.x - from.right - (parent ? 0 : 22)) > 1.5)) return false;
       const r = document.querySelector(`[data-box="${g.dataset.line}"]:not([data-parent])`).getBoundingClientRect();
       return Math.abs(end.x - r.left) <= 1 && end.y > r.top && end.y < r.bottom;
     });
@@ -103,6 +108,7 @@ describe("movement", { concurrency: 4 }, () => {
     near(first.left, was, ["x", "y", "h"]);
     between(mid.box.y, first.box.y, last.box.y);
     await nothingLeft(p);
+    assert.ok(await linesTouch(p));
     const at = await rect(p, parent);
     near(last.box, at);
 
@@ -111,6 +117,7 @@ describe("movement", { concurrency: 4 }, () => {
     near(back.shots[0].top, at, ["x", "y", "w"]);
     await nothingLeft(p);
     near(await rect(p, box("projects")), was);
+    assert.ok(await linesTouch(p), "the lines are back where they were");
   });
 
   both("the name shrinks into the corner and stays readable", {}, async (p) => {

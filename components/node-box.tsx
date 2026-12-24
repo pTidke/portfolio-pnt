@@ -78,7 +78,8 @@ export function NodeBox({
       onFocus={(e) => e.currentTarget.matches(":focus-visible") && onPoint?.("keyboard")}
       className={
         "node relative block w-full border bg-chrome text-left transition-colors duration-150 " +
-        (item ? "node-item" : "px-[18px] py-[15px]")
+        (item ? "node-item" : "px-[18px] py-[15px]") +
+        (role === "parent" ? " node-parent" : "")
       }
       style={
         {

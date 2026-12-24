@@ -156,6 +156,8 @@ export interface Copy {
 }
 export function copyOf(el: HTMLElement): Copy {
   const copy = el.cloneNode(true) as HTMLElement;
-  for (const name of ["data-box", "data-extra", "data-status"]) copy.removeAttribute(name);
+  // it must not be taken for the real one while it fades
+  for (const { name } of [...copy.attributes])
+    if (name.startsWith("data-")) copy.removeAttribute(name);
   return { copy, spot: spotOf(el) };
 }

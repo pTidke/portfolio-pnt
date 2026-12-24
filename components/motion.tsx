@@ -1,14 +1,6 @@
-import type { Transition } from "framer-motion";
-
 /* One easing for everything that settles: quick to start, slow to finish. */
 export const EASE = [0.22, 1, 0.36, 1] as const;
 const EASE_CSS = `cubic-bezier(${EASE.join()})`;
-
-export const springSoft: Transition = {
-  type: "spring",
-  stiffness: 260,
-  damping: 30,
-};
 
 /* Timings in seconds. `lead` is the pause before the first pulse, `gap` the
    time between two pulses, `fill` how long one box takes to light up. */

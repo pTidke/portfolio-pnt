@@ -20,7 +20,6 @@
   --c-line: #1c2740;
   --c-line-soft: #131c2e;
   --c-line-mid: #243049;
-  --c-line-code: #19233a;
 
   --c-ink: #e6ecf5;
   --c-ink-bright: #f1f5fb;
@@ -35,16 +34,14 @@
   --c-ink-lower: #7b88a4;
 
   /* Accents-as-text. Vivid on dark; darkened in the light block so labels,
-     syntax, and the status pill clear WCAG AA on light surfaces. The bright
+     and the status pill clear WCAG AA on light surfaces. The bright
      accentColor[] JS values stay fixed for dots / DAG nodes / borders / fills
      (decorative, contrast-exempt). */
   --c-accent-blue: #5b9dff;
   --c-accent-teal: #2dd4bf;
   --c-accent-amber: #fbbf24;
   --c-accent-green: #4ade80;
-  --c-accent-purple: #c084fc;
   --c-accent-violet: #a78bfa;
-  --c-syntax-string: #7fd88f;
 
   /* dark navy ink that sits on any vivid accent fill — theme-independent */
   --c-on-accent: #04101f;
@@ -65,8 +62,6 @@
   --c-scrim: rgba(3, 6, 12, 0.74);
   --shadow-window: 0 28px 90px rgba(0, 0, 0, 0.6);
   --shadow-pop: 0 30px 90px rgba(0, 0, 0, 0.7);
-  --shadow-node: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-node-hover: 0 10px 26px rgba(0, 0, 0, 0.45);
 }
 
 html[data-theme="light"] {
@@ -82,7 +77,6 @@ html[data-theme="light"] {
   --c-line: #d3dbe8;
   --c-line-soft: #e4e9f1;
   --c-line-mid: #c4cddd;
-  --c-line-code: #dde3ed;
 
   --c-ink: #1b2333;
   --c-ink-bright: #0b1220;
@@ -98,9 +92,7 @@ html[data-theme="light"] {
   --c-accent-teal: #0f766e;
   --c-accent-amber: #92610a;
   --c-accent-green: #177a3a;
-  --c-accent-purple: #7e22ce;
   --c-accent-violet: #6d28d9;
-  --c-syntax-string: #1f7a40;
 
   --c-inset: #f0f4fa;
   --c-active: #e4eaf6;
@@ -115,8 +107,6 @@ html[data-theme="light"] {
   --c-scrim: rgba(15, 23, 42, 0.32);
   --shadow-window: 0 20px 60px rgba(15, 23, 42, 0.14);
   --shadow-pop: 0 24px 70px rgba(15, 23, 42, 0.2);
-  --shadow-node: 0 1px 3px rgba(15, 23, 42, 0.1);
-  --shadow-node-hover: 0 8px 22px rgba(15, 23, 42, 0.16);
 }
 
 * {
@@ -249,7 +239,7 @@ html[data-theme="light"] {
 .node {
   border-color: var(--c-line-mid);
 }
-.node[data-parent],
+.node-parent,
 .node:focus-visible {
   border-color: var(--node);
 }
