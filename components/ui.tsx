@@ -30,10 +30,10 @@ export function PageShell({
       >
         {pageTitle(id)}
       </h1>
+      <p data-context className="mt-2 max-w-[64ch] text-[16px] leading-[1.5] text-ink-muted">
+        {pageContext(id)}
+      </p>
       <div data-content>
-        <p className="mt-2 max-w-[64ch] text-[16px] leading-[1.5] text-ink-muted">
-          {pageContext(id)}
-        </p>
         {facts.length > 0 && (
           <dl className="mt-7 flex flex-wrap gap-x-[clamp(28px,5vw,60px)] gap-y-5 border-y border-line py-5">
             {facts.map((f, i) => (
@@ -221,7 +221,7 @@ export function ResumeButton({
       download
       target="_blank"
       rel="noopener noreferrer"
-      whileHover={{ y: -2, filter: "brightness(1.08)" }}
+      whileHover={{ y: -2 }}
       whileTap={{ scale: 0.97 }}
       transition={{ duration: 0.18, ease: EASE }}
       className="inline-flex cursor-pointer items-center font-mono text-[12.5px] font-bold"

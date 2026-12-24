@@ -216,7 +216,7 @@ Precise and restrained. Everything is sharp-cornered and hairline-bordered, and 
 - **Shape:** sharp (`0px`).
 - **Primary** (the résumé): Lineage Blue fill, On-Accent (`#04101f`) text, JetBrains 500 bold, `8px 16px`. The one filled element on a surface.
 - **Ghost** (`jump to file`, theme, `Email me`): transparent on `line-mid` hairline border, `ink-muted` text, mono; text brightens to `ink` on hover.
-- **Hover / Focus:** `translateY(-2px)` + `brightness(1.08)` on fills; `scale(0.97)` on tap. 150–180ms, ease-out.
+- **Hover / Focus:** `translateY(-2px)`; `scale(0.97)` on tap. 150–180ms, ease-out.
 
 ### Chips / Tags
 - **Style:** `line-mid` hairline border, mono, two sizes — small (bare, `ink-faint`) and standard (on `chrome` fill, `ink-muted`).

@@ -121,7 +121,8 @@ describe("navigation", { concurrency: 4 }, () => {
     await at(p, "#projects/ragnaroq", "proj:0");
     await escapeTwice(p);
     await at(p, "");
-    await p.waitForTimeout(500);
+    await p.waitForFunction(() => !document.querySelector("[data-page]"));
+    await p.waitForTimeout(300);
     await at(p, "");
     assert.equal(await p.locator("[data-page]").count(), 0);
     await p.goForward();

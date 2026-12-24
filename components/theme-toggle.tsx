@@ -48,10 +48,17 @@ export default function ThemeToggle({ compact }: { compact?: boolean }) {
         (compact ? "h-11 w-11 flex-none justify-center text-[15px]" : "px-[10px] py-[5px] text-[11px]")
       }
     >
+      {/* CSS picks, so the button is right before the scripts arrive */}
       <span ref={icon} className="inline-block leading-none">
-        {theme === "light" ? "☀" : "☾"}
+        <span className="in-dark">☾</span>
+        <span className="in-light">☀</span>
       </span>
-      {!compact && <span>{theme}</span>}
+      {!compact && (
+        <span>
+          <span className="in-dark">dark</span>
+          <span className="in-light">light</span>
+        </span>
+      )}
     </button>
   );
 }

@@ -88,6 +88,24 @@ describe("layout", { concurrency: 4 }, () => {
     assert.deepEqual([await list.isVisible(), await menu.isVisible()], [false, true]);
   });
 
+  for (const theme of ["light", "dark"])
+    it(`the theme button is right before the scripts arrive: ${theme}`, { theme, lateScripts: 1200 }, async (p) => {
+      const seen = () => p.getByRole("button", { name: /theme/ }).evaluate((b) => b.innerText.replace(/\s+/g, " ").trim());
+      const early = await seen();
+      assert.equal(early, theme === "light" ? "☀ light" : "☾ dark");
+      await p.getByRole("button", { name: new RegExp(`^${theme} theme`) }).waitFor();
+      await p.waitForFunction(() => document.querySelector("[data-line]"));
+      assert.equal(await seen(), early);
+    });
+
+  it("the role keeps its weight and colour when it travels", {}, async (p) => {
+    const look = () => p.locator("[data-role]").evaluate((e) => { const c = getComputedStyle(e); return c.fontWeight + c.color; });
+    const home = await look();
+    await p.locator('[data-box="projects"]').click();
+    await p.locator('[data-box="proj:0"]').waitFor();
+    assert.equal(await look(), home);
+  });
+
   it("the theme button says the same on both sets of bars", { w: 1100 }, async (p) => {
     await p.getByRole("button", { name: /^dark theme/ }).click();
     await p.getByRole("button", { name: /^light theme/ }).waitFor();

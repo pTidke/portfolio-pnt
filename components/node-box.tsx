@@ -16,10 +16,17 @@ export const findBox = (id: string, root: ParentNode = document) =>
 
 /** The data arrives: the outline runs out from the line, a wash crosses the box,
  *  and the numbers are uncovered one after another. */
-export function lightUp(box: HTMLElement, fill: number): Playing[] {
+export function lightUp(box: HTMLElement, fill: number) {
   const part = (name: string) => [...box.querySelectorAll(`[data-${name}]`)];
   const whole = "inset(0 0 0 0)";
-  return [
+  const numbers = part("figure").map((el, i) =>
+    play(el, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: whole }], {
+      duration: fill * 0.9,
+      delay: fill * 0.2 + i * 0.09,
+    }),
+  );
+  const playing: Playing[] = [
+    ...numbers,
     ...part("ring").map((el) =>
       play(
         el,
@@ -41,13 +48,9 @@ export function lightUp(box: HTMLElement, fill: number): Playing[] {
         { duration: fill * 1.2 },
       ),
     ),
-    ...part("figure").map((el, i) =>
-      play(el, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: whole }], {
-        duration: fill * 0.9,
-        delay: fill * 0.2 + i * 0.09,
-      }),
-    ),
   ];
+  /** `shown` resolves once the last number is there, or when it is all stopped */
+  return { playing, shown: Promise.all(numbers.map((n) => n.finished)) };
 }
 
 export function NodeBox({
@@ -75,7 +78,12 @@ export function NodeBox({
       data-parent={role === "parent" || undefined}
       onClick={onOpen}
       onPointerEnter={(e) => e.pointerType !== "touch" && onPoint?.("pointer")}
-      onFocus={(e) => e.currentTarget.matches(":focus-visible") && onPoint?.("keyboard")}
+      onFocus={(e) => {
+        // tabbed to, not handed back by a page or panel that has closed
+        const from = e.relatedTarget;
+        if (from && !from.closest("[data-page], [role=dialog]") && e.currentTarget.matches(":focus-visible"))
+          onPoint?.("keyboard");
+      }}
       className={
         "node relative block w-full border bg-chrome text-left transition-colors duration-150 " +
         (item ? "node-item" : "px-[18px] py-[15px]") +

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import type { JumpItem, ModalId, ViewId } from "@/lib/types";
 import { accentColor, BUILD } from "@/lib/data";
 import { modalLabel, modalNav, type NavKey } from "@/lib/graph";
@@ -84,7 +85,7 @@ export default function Workspace() {
   );
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <div
         inert={paletteOpen}
         className="shell mx-auto flex w-full max-w-[1480px] flex-col overflow-hidden border border-line-mid bg-window"
@@ -132,6 +133,6 @@ export default function Workspace() {
         onClose={closePalette}
         onJump={onJump}
       />
-    </>
+    </MotionConfig>
   );
 }

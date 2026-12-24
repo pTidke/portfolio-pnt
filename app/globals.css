@@ -178,8 +178,6 @@ html[data-theme="light"] {
 .graph[data-view="section"] .graph-role {
   margin-top: 2px;
   font-size: 14px;
-  font-weight: 400;
-  color: var(--c-ink-muted);
 }
 .graph[data-view="section"] .graph-boxes {
   gap: 9px;
@@ -327,6 +325,12 @@ html[data-theme="light"] {
   }
 }
 
+/* what differs between the themes is right from the first paint */
+html[data-theme="light"] .in-dark,
+html:not([data-theme="light"]) .in-light {
+  display: none;
+}
+
 /* ── between screens (components/morph.ts) ──────────────────────────────── */
 .frame {
   position: absolute;
@@ -365,12 +369,14 @@ html[data-theme="light"] {
 .frame > [data-edge="right"] {
   right: 0;
 }
-/* the copy of a box that is itself on the move shows only what stays behind */
+/* the words of a box that has turned into something else, fading. What the new
+   thing carries on itself is named in data-ghost and left out here. */
 .node[data-ghost] {
   border-color: transparent;
   background: transparent;
 }
-.node[data-ghost] :is(.node-title, .node-dot) {
+.node[data-ghost~="title"] .node-title,
+.node[data-ghost~="dot"] .node-dot {
   visibility: hidden;
 }
 

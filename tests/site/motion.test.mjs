@@ -46,9 +46,11 @@ const film = (p, act, watch, times) =>
         for (const k of Object.keys(frames[0] ?? {}))
           if (!/^(offset|computedOffset|easing|composite)$/.test(k) && frames.some((f) => k in f && f[k] !== frames[0][k])) changed.add(k);
       }
+      const words = document.querySelector("[data-layer] .node[data-ghost]"), moving = document.querySelector("[data-frame]");
+      const order = words && moving && moving.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING;
       const end = Math.max(0, ...all.map((a) => a.effect.getComputedTiming().endTime));
       all.forEach((a) => a.play());
-      return { old, shots, changed: [...changed], end };
+      return { old, shots, changed: [...changed], end, order };
     },
     [act, watch, times],
   );
@@ -59,6 +61,7 @@ const near = (a, b, keys = ["x", "y", "w", "h"], by = 4) => {
 const between = (v, a, b) => assert.ok(v > Math.min(a, b) + 1 && v < Math.max(a, b) - 1, `${v} is not between ${a} and ${b}`);
 const box = (id) => `[data-box="${id}"]:not([data-parent])`;
 const parent = "[data-parent]";
+const LEFT = "[data-layer] .node[data-ghost]"; // what a box said before it moved
 const rect = (p, sel) => p.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; });
 const settled = (p) => p.waitForFunction(() => !document.getAnimations().length && !document.querySelector('[data-state="waiting"], [inert][data-page], [data-frame]'), null, { timeout: 4000 });
 const nothingLeft = async (p) => {
@@ -101,18 +104,24 @@ describe("movement", { concurrency: 4 }, () => {
   both("the chosen box travels to become the parent, and back", {}, async (p) => {
     await p.locator(box("projects")).scrollIntoViewIfNeeded();
     const was = await rect(p, box("projects"));
-    const there = await film(p, box("projects"), { box: '[data-box="projects"]', top: "[data-frame] [data-edge=top]", left: "[data-frame] [data-edge=left]" }, [0, 120, 2000]);
+    const there = await film(p, box("projects"), { box: '[data-box="projects"]', top: "[data-frame] [data-edge=top]", left: "[data-frame] [data-edge=left]", old: LEFT, lines: "[data-layer] svg" }, [0, 120, 2000]);
     const [first, mid, last] = there.shots;
     near(first.box, was, ["x", "y"]);
     near(first.top, was, ["x", "y", "w"]);
     near(first.left, was, ["x", "y", "h"]);
     between(mid.box.y, first.box.y, last.box.y);
+    // what the box said goes with it, over its new background, and the lines fade
+    assert.deepEqual([first.old.o, first.lines.o], [1, 1]);
+    near(first.old, was);
+    near(mid.old, mid.box, ["x", "y"], 1.5);
+    assert.ok(there.order > 0, "the old words are above the travelling background");
     await nothingLeft(p);
     assert.ok(await linesTouch(p));
     const at = await rect(p, parent);
     near(last.box, at);
 
-    const back = await film(p, parent, { box: box("projects"), top: "[data-frame] [data-edge=top]" }, [0, 2000]);
+    const back = await film(p, parent, { box: box("projects"), top: "[data-frame] [data-edge=top]", lines: "[data-layer] svg" }, [0, 2000]);
+    assert.equal(back.shots[0].lines.o, 1);
     near(back.shots[0].box, at, ["x", "y"]);
     near(back.shots[0].top, at, ["x", "y", "w"]);
     await nothingLeft(p);
@@ -149,8 +158,11 @@ describe("movement", { concurrency: 4 }, () => {
   both("a page grows from its box and its title travels", { hash: "#projects" }, async (p) => {
     const was = await rect(p, box("proj:1"));
     const title = await rect(p, `${box("proj:1")} [data-title]`);
-    const { shots, changed } = await film(p, box("proj:1"), { page: PAGE, title: `${PAGE} [data-title]`, text: `${PAGE} [data-content]`, ring: "[data-frame]" }, [0, 120, 500]);
-    const [first, mid, last] = shots;
+    const { shots, changed } = await film(p, box("proj:1"), { page: PAGE, title: `${PAGE} [data-title]`, text: `${PAGE} [data-content]`, ring: "[data-frame]", old: LEFT }, [0, 120, 200, 500]);
+    const [first, mid, soon, last] = shots;
+    assert.equal(first.old.o, 1);
+    near(first.old, was);
+    assert.ok(soon.text.o > 0.5, `the text is at ${soon.text.o} after 200 ms`);
     near(first.page, was);
     for (const s of shots) {
       near(s.ring, s.page, undefined, 1.5);
@@ -174,6 +186,7 @@ describe("movement", { concurrency: 4 }, () => {
     for (const s of shut.shots) near(s.ring, s.page, undefined, 1.5);
     near(shut.shots[0].page, await rect(p, area), undefined, 1);
     near(shut.shots[2].page, await rect(p, box("proj:1")));
+    assert.ok(shut.shots[2].page.o < 0.3, `the page still hides its box: ${shut.shots[2].page.o}`);
     near(shut.shots[2].title, await rect(p, `${box("proj:1")} [data-title]`), ["x"], 5);
     assert.ok(shut.end < opening.end, `${shut.end} < ${opening.end}`);
     await nothingLeft(p);
@@ -191,8 +204,9 @@ describe("movement", { concurrency: 4 }, () => {
   });
 
   it("opened from elsewhere, a page fades in instead", {}, async (p) => {
-    const { shots, changed } = await film(p, 'nav[aria-label="Files"] button[title="ragnaroq.sql"]', { page: PAGE, text: `${PAGE} [data-content]` }, [0, 90, 400]);
+    const { shots, changed } = await film(p, 'nav[aria-label="Files"] button[title="ragnaroq.sql"]', { page: PAGE, text: `${PAGE} [data-content]`, bar: `${PAGE} [data-bar]`, title: `${PAGE} [data-title]` }, [0, 90, 400]);
     near(shots[0].page, await rect(p, area), undefined, 1);
+    assert.deepEqual([shots[0].page.o, shots[0].bar.o, shots[0].title.o], [1, 1, 1], "never an empty page");
     assert.equal(shots[0].text.o, 0);
     between(shots[1].text.o * 100, 0, 100);
     assert.equal(shots[2].text.o, 1);
@@ -289,6 +303,33 @@ describe("movement", { concurrency: 4 }, () => {
     assert.equal(await pulsing(p, "experience"), true);
   });
 
+  it("closing a page by keyboard gives its box the focus but sends no data to it", { hash: "#projects" }, async (p) => {
+    await p.locator(box("proj:1")).focus();
+    await p.keyboard.press("Enter");
+    await p.locator(PAGE).waitFor();
+    await settled(p);
+    await p.keyboard.press("Escape");
+    await p.waitForFunction((s) => document.activeElement?.matches(s), box("proj:1"));
+    for (let i = 0; i < 4; i++) {
+      assert.equal(await pulsing(p, "proj:1"), false);
+      await p.waitForTimeout(30);
+    }
+  });
+
+  // 9: the title is the first thing to arrive, but never leaves the page
+  both("the title stays inside the page while it grows", { hash: "#projects" }, async (p) => {
+    for (const id of ["proj:0", "proj:6"]) {
+      const { shots } = await film(p, box(id), { page: PAGE, title: `${PAGE} [data-title]` }, Array.from({ length: 27 }, (_, i) => i * 20));
+      for (const { t, page, title } of shots)
+        assert.ok(title.x >= page.x + 6 && title.y >= page.y + 2 && title.y + title.h <= page.y + page.h, `${id} at ${t} ms: title ${title.x},${title.y} page ${page.x},${page.y}`);
+      const [then, end] = [shots.find((s) => s.t === 280), shots.at(-1)];
+      near(then.title, end.title, ["x", "y"], 10);
+      await settled(p);
+      await p.keyboard.press("Escape");
+      await settled(p);
+    }
+  });
+
   it("a box that lands under a resting pointer stays quiet but can be clicked", {}, async (p) => {
     const spot = await rect(p, box("projects"));
     const [x, y] = [spot.x + spot.w / 2, spot.y + spot.h / 2];
@@ -315,6 +356,20 @@ describe("movement", { concurrency: 4 }, () => {
       assert.equal(await p.locator('[data-state="waiting"], [data-frame]').count(), 0);
     }
     assert.equal(await p.evaluate(() => location.hash), "");
+  });
+
+  it("reduced motion: the line under the navigation does not slide", { reduce: true, hash: "#projects" }, async (p) => {
+    const moved = await p.evaluate(async () => {
+      const nav = document.querySelector('nav[aria-label="Main"]');
+      const places = new Set();
+      [...nav.querySelectorAll("button")].find((b) => b.textContent === "experience").click();
+      for (let i = 0; i < 25; i++) {
+        await new Promise(requestAnimationFrame);
+        places.add(Math.round(nav.querySelector("[aria-current] span").getBoundingClientRect().x));
+      }
+      return [...places];
+    });
+    assert.ok(moved.length <= 2, moved.join()); // where it was, and where it is
   });
 
   both("only position, scale, opacity and clipping are animated", {}, async (p) => {
@@ -360,6 +415,8 @@ describe("movement", { concurrency: 4 }, () => {
     await p.reload();
     await p.locator(box("proj:0")).waitFor();
     assert.equal(await p.locator('[data-state="waiting"]').count(), 0);
-    assert.equal(await p.evaluate(() => document.getAnimations().length), 0);
+    // the link in the navigation may still be fading to its active colour
+    const moving = await p.evaluate(() => document.getAnimations().map((a) => a.transitionProperty ?? Object.keys(a.effect.getKeyframes()[0]).join()));
+    assert.deepEqual(moving.filter((k) => k !== "color"), []);
   });
 });

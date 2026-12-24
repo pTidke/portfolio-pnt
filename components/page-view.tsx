@@ -6,7 +6,7 @@ import { accentColor } from "@/lib/data";
 import { modalLabel, pageAccent } from "@/lib/graph";
 import { boxOf, type Place } from "@/lib/route";
 import type { ModalId } from "@/lib/types";
-import { outline, overlap, sameText, shift, spotOf, STILL, textSpot, windows, type Spot } from "./morph";
+import { copyOf, ghost, outline, overlap, sameText, shift, spotOf, STILL, textSpot, windows, type Spot } from "./morph";
 import { PAGE, play, type Playing } from "./motion";
 import { findBox } from "./node-box";
 import { PageBody } from "./sections";
@@ -112,7 +112,7 @@ function Page({
         ? [play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: PAGE.fade })]
         : box && known && inSight(box, el)
           ? grow(stage, box)
-          : was.parts.map(({ part }) =>
+          : [...el.querySelectorAll("[data-context], [data-content]")].map((part) =>
               play(part, [{ opacity: 0 }, { opacity: 1 }], { duration: PAGE.fade }),
             );
       return;
@@ -175,7 +175,7 @@ const titleOf = (el: Element) => el.querySelector<HTMLElement>("[data-title]")!;
 /** How a page looks at this moment, moves in progress included. */
 function look(el: HTMLElement) {
   const [outer, inner] = layersOf(el);
-  const parts = [...el.querySelectorAll("[data-bar], [data-title], [data-content]")];
+  const parts = [...el.querySelectorAll("[data-bar], [data-title], [data-context], [data-content]")];
   return {
     shape: overlap(spotOf(outer), spotOf(inner)),
     opacity: +getComputedStyle(el).opacity,
@@ -215,8 +215,16 @@ function grow({ el, was, layer, accent }: Stage, box: HTMLElement): Playing[] {
   const start = again ? was.title : textSpot(titleOf(box));
   const travels = sameText(start, rest);
   const time = { duration: PAGE.open };
+  // the box's own words stay a moment, so the page does not start out empty
+  const words: Playing[] = [];
+  if (!again) {
+    const old = copyOf(box);
+    old.copy.dataset.ghost = travels ? "title" : "";
+    words.push(ghost(layer, old, 0.14));
+  }
 
   return [
+    ...words,
     ...reveal(el, from, whole, time),
     ...outline(layer, from, whole, {
       accent,
@@ -225,10 +233,13 @@ function grow({ el, was, layer, accent }: Stage, box: HTMLElement): Playing[] {
     }),
     ...was.parts.map(({ part, opacity }) =>
       part === title && travels
-        ? play(part, [{ transform: shift(start, rest) }, { transform: STILL }], time)
+        ? play(part, [{ transform: shift(start, rest) }, { transform: STILL }], {
+            duration: PAGE.title,
+          })
         : play(part, [{ opacity: again ? opacity : 0 }, { opacity: 1 }], {
-            duration: 0.26,
-            delay: 0.17,
+            duration: 0.24,
+            // the title passes over the line below it first
+            delay: part.matches("[data-context]") ? 0.18 : 0.12,
           }),
     ),
   ];
@@ -241,9 +252,9 @@ function shrink({ el, was, layer, accent }: Stage, box: HTMLElement): Playing[] 
   const end = textSpot(titleOf(box));
   // a title that has been scrolled out of sight has nowhere to come from
   const travels = sameText(rest, end) && inSight(title, el);
-  // it arrives at three quarters, then uncovers the box
+  // it lands at three quarters, and starts to uncover its box just before
   const arrive = PAGE.close * 0.75;
-  const leave = { duration: PAGE.close - arrive, delay: arrive };
+  const leave = { duration: PAGE.close - 0.2, delay: 0.2 };
   const hold = "both" as const;
 
   return [

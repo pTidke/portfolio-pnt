@@ -150,12 +150,13 @@ export function ghost(layer: HTMLElement, { copy, spot }: Copy, duration: number
   return fade;
 }
 
+type Leaving = HTMLElement | SVGSVGElement;
 export interface Copy {
-  copy: HTMLElement;
+  copy: Leaving;
   spot: Spot;
 }
-export function copyOf(el: HTMLElement): Copy {
-  const copy = el.cloneNode(true) as HTMLElement;
+export function copyOf(el: Leaving): Copy {
+  const copy = el.cloneNode(true) as Leaving;
   // it must not be taken for the real one while it fades
   for (const { name } of [...copy.attributes])
     if (name.startsWith("data-")) copy.removeAttribute(name);

@@ -23,6 +23,7 @@ interface Before {
   boxes: Map<string, Copy>;
   parent: Spot | null;
   extras: Copy[];
+  lines: Copy;
 }
 const all = (root: HTMLElement, sel: string) => [...root.querySelectorAll<HTMLElement>(sel)];
 const NAME = "[data-name]";
@@ -42,6 +43,7 @@ function lookBefore(root: HTMLElement): Before {
     parent: parent && spotOf(parent),
     // on a wide window some of these are not shown at all
     extras: all(root, "[data-extra]").filter((el) => el.offsetWidth > 0).map(copyOf),
+    lines: copyOf(root.querySelector<SVGSVGElement>("[data-lines]")!),
   };
 }
 
@@ -58,13 +60,12 @@ function moveBetween(root: HTMLElement, layer: HTMLElement, from: ViewId, to: Vi
   const hero = shared && (goingHome ? findBox(shared.id, root) : parent);
   const start = shared && (goingHome ? old.parent : old.boxes.get(shared.id)?.spot);
 
-  for (const [id, box] of old.boxes) {
-    if (shared && id === (goingHome ? "parent" : shared.id)) box.copy.dataset.ghost = "";
-    playing.push(ghost(layer, box, 0.15));
-  }
-  for (const extra of old.extras) playing.push(ghost(layer, extra, 0.15));
+  const words = shared && old.boxes.get(goingHome ? "parent" : shared.id);
 
-  if (hero && start) {
+  for (const left of [old.lines, ...old.extras, ...old.boxes.values()])
+    if (left !== words) playing.push(ghost(layer, left, 0.15));
+
+  if (hero && start && words) {
     const end = spotOf(hero);
     playing.push(
       play(hero, [{ transform: `translate(${start.x - end.x}px, ${start.y - end.y}px)` }, { transform: "translate(0px, 0px)" }], { duration: SECTION.move }),
@@ -76,6 +77,12 @@ function moveBetween(root: HTMLElement, layer: HTMLElement, from: ViewId, to: Vi
         duration: SECTION.move,
         fade: { delay: SECTION.move, duration: 0.15 },
       }),
+    );
+    // what the box said leaves with it, above its background
+    words.copy.dataset.ghost = "title dot";
+    playing.push(
+      ghost(layer, words, 0.15),
+      play(words.copy, [{ transform: "translate(0px, 0px)" }, { transform: `translate(${end.x - start.x}px, ${end.y - start.y}px)` }], { duration: SECTION.move }),
     );
     for (const el of all(hero, "[data-detail], [data-go]")) fadeIn(el, 0.16, 0.3);
     for (const pair of [[NAME, old.name], [ROLE, old.role]] as const) {
@@ -116,15 +123,17 @@ class OnMove extends Component<{
   }
 }
 
-/** Sends one pulse down each line; a box lights up when its pulse arrives.
- *  Returns what ends it at once. */
+/** Sends one pulse down each line; a box lights up when its pulse arrives, and
+ *  has passed once its numbers are there. Returns what ends it at once. */
 function sendData(
   root: HTMLElement,
   lines: LinesHandle,
   ids: string[],
   pace: Pace,
   onArrive: (index: number) => void,
+  onLit?: (index: number) => void,
 ) {
+  let ended = false;
   const timers: number[] = [];
   const playing: Playing[] = [];
   const after = (seconds: number, run: () => void) =>
@@ -136,12 +145,16 @@ function sendData(
       playing.push(...pulse.playing);
       after(pulse.arrives, () => {
         const box = findBox(id, root);
-        if (box) playing.push(...lightUp(box, pace.fill));
+        if (!box) return;
+        const light = lightUp(box, pace.fill);
+        playing.push(...light.playing);
         onArrive(i);
+        light.shown.then(() => !ended && onLit?.(i));
       });
     }),
   );
   return () => {
+    ended = true;
     timers.forEach((t) => window.clearTimeout(t));
     playing.forEach((p) => p.stop());
   };
@@ -193,10 +206,9 @@ export default function Lineage({
   const fill = useCallback(
     (list: string[], pace: Pace, moving: Playing[], onLit?: (index: number) => void) => {
       setWaiting(new Set(list));
-      const end = sendData(root.current!, lines.current!, list, pace, (i) => {
+      const arrived = (i: number) =>
         setWaiting((w) => new Set([...w].filter((id) => id !== list[i])));
-        onLit?.(i);
-      });
+      const end = sendData(root.current!, lines.current!, list, pace, arrived, onLit);
       stop.current = () => {
         end();
         moving.forEach((m) => m.stop());

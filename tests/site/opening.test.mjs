@@ -3,7 +3,7 @@ import { after, before, describe, test } from "node:test";
 import { load } from "../lib/load.mjs";
 import { URL, close, launch, open } from "./open.mjs";
 
-const { BUILD } = load("lib/data.ts");
+const { BUILD } = load("lib/data.ts"), { MAINS } = load("lib/graph.ts");
 const ORDER = ["experience", "projects", "about"];
 
 /** Notes on every frame which boxes show their numbers, and the count. */
@@ -26,7 +26,7 @@ function record() {
 }
 const seen = (p) => p.evaluate(() => window.seen);
 const waiting = (p) => p.locator('[data-state="waiting"]').first().waitFor();
-const done = (p) => p.waitForFunction((n) => window.seen.at(-1)?.lit.length === n, ORDER.length, { timeout: 5000 });
+const done = (p) => p.waitForFunction((n) => window.seen.at(-1)?.lit.length === n[0] && [null, n[1]].includes(window.seen.at(-1).pass), [ORDER.length, BUILD.pass], { timeout: 5000 });
 const finishedNow = async (p) => {
   await p.waitForTimeout(100);
   const last = (await seen(p)).at(-1);
@@ -63,6 +63,13 @@ describe("the opening", { concurrency: 4 }, () => {
     assert.equal(counts.at(-1), BUILD.pass);
     assert.deepEqual(counts, [...counts].sort((a, b) => a - b));
     assert.ok(new Set(counts).size > 2);
+    // it counts a box once its numbers are there, give or take a frame
+    const models = (ids) => MAINS.filter((m) => ids.includes(m.id)).reduce((n, m) => n + (m.models ?? 0), 0);
+    frames.forEach((f, i) => {
+      const next = frames[i + 1];
+      const lit = next && next.at - f.at < 60 ? next.lit : f.lit;
+      if (lit.length < ORDER.length) assert.ok(f.pass <= models(lit), `${f.pass} passed with ${lit} lit`);
+    });
   });
 
   it("the numbers are there for screen readers while they wait", {}, async (p) => {
@@ -129,7 +136,8 @@ describe("the opening", { concurrency: 4 }, () => {
   it("without scripts it is finished within 3 seconds", { blockScripts: true }, async (p) => {
     const frames = await seen(p);
     assert.deepEqual(frames[0].lit, []);
-    await p.waitForFunction(() => performance.now() > 3000);
+    // three seconds from the first paint
+    await p.waitForFunction((from) => performance.now() > from + 3000, frames[0].at);
     const last = (await seen(p)).at(-1);
     assert.deepEqual([last.lit, last.pass], [ORDER, BUILD.pass]);
   });

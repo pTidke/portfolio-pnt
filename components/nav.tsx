@@ -92,7 +92,7 @@ export default function NavHeader({
           download
           target="_blank"
           rel="noopener noreferrer"
-          whileHover={{ y: -1, filter: "brightness(1.08)" }}
+          whileHover={{ y: -1 }}
           whileTap={{ scale: 0.97 }}
           className="ml-1 flex items-center font-bold"
           style={{ background: accent, color: "var(--c-on-accent)", padding: "5px 12px" }}
