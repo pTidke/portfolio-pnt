@@ -1,6 +1,6 @@
 # The graph tells the story: design
 
-Status: waiting for approval. The look and motion follow a throwaway demo that was approved on 24 December 2026. Measurements marked "from the demo" are starting values.
+Status: approved on 24 December 2026. The look and motion follow a throwaway demo approved the same day. Measurements marked "from the demo" are starting values.
 
 ## Why
 
