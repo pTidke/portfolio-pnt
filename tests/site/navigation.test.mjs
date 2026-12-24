@@ -4,6 +4,13 @@ import { close, launch, open } from "./open.mjs";
 
 const OPEN = "[data-page]:not([inert])";
 const box = (p, id) => p.locator(`[data-box="${id}"]`);
+const PHONE = { w: 390, h: 844, touch: true };
+/** Opens a page from outside the graph: the file list, or on a phone the menu. */
+async function openFile(p, file) {
+  if (p.viewportSize().width >= 1024) return files(p).getByRole("button", { name: file }).click();
+  await p.getByRole("button", { name: "menu", exact: true }).click();
+  await p.getByRole("option").filter({ hasText: file }).click();
+}
 const files = (p) => p.getByRole("navigation", { name: "Files" });
 const main = (p) => p.getByRole("navigation", { name: "Main" });
 
@@ -31,6 +38,7 @@ describe("navigation", { concurrency: 4 }, () => {
   let browser;
   before(async () => { browser = await launch(); });
   after(() => browser.close());
+  /** `both` runs the test on a desktop and on a phone. */
   const it = (name, options, run) =>
     test(name, async () => {
       const p = await open(browser, options);
@@ -38,11 +46,15 @@ describe("navigation", { concurrency: 4 }, () => {
       assert.deepEqual(p.errors, []);
       await close(p);
     });
+  const both = (name, options, run) => {
+    it(name, options, run);
+    it(`phone: ${name}`, { ...PHONE, ...options }, run);
+  };
 
-  it("a page opened from another section closes to its own, and back returns to the first", { hash: "" }, async (p) => {
+  both("a page opened from another section closes to its own, and back returns to the first", { hash: "" }, async (p) => {
     await box(p, "experience").click();
     await at(p, "#experience");
-    await files(p).getByRole("button", { name: "ragnaroq.sql" }).click();
+    await openFile(p, "ragnaroq.sql");
     await at(p, "#projects/ragnaroq", "proj:0");
     await p.keyboard.press("Escape");
     await at(p, "#projects");
@@ -50,14 +62,14 @@ describe("navigation", { concurrency: 4 }, () => {
     await at(p, "#experience");
   });
 
-  it("back from the second of two pages shows the first", { hash: "#projects/ragnaroq" }, async (p) => {
-    await files(p).getByRole("button", { name: "medi_vu.sql" }).click();
+  both("back from the second of two pages shows the first", { hash: "#projects/ragnaroq" }, async (p) => {
+    await openFile(p, "medi_vu.sql");
     await at(p, "#projects/medi-vu", "proj:3");
     await p.goBack();
     await at(p, "#projects/ragnaroq", "proj:0");
   });
 
-  it("back closes a page and forward opens it again", {}, async (p) => {
+  both("back closes a page and forward opens it again", {}, async (p) => {
     await box(p, "projects").click();
     await box(p, "proj:0").click();
     await at(p, "#projects/ragnaroq", "proj:0");
@@ -67,10 +79,10 @@ describe("navigation", { concurrency: 4 }, () => {
     await at(p, "#projects/ragnaroq", "proj:0");
   });
 
-  it("closing a page opened by a link lands on its section and adds no step", { hash: "#projects/ragnaroq" }, async (p) => {
+  both("closing a page opened by a link lands on its section and adds no step", { hash: "#projects/ragnaroq" }, async (p) => {
     await at(p, "#projects/ragnaroq", "proj:0");
     const steps = await p.evaluate(() => history.length);
-    await p.getByRole("button", { name: "close" }).click();
+    await p.locator(OPEN).getByRole("button", { name: "close" }).click();
     await at(p, "#projects");
     assert.equal(await p.evaluate(() => history.length), steps);
     await p.keyboard.press("Escape");
@@ -78,16 +90,18 @@ describe("navigation", { concurrency: 4 }, () => {
     assert.equal(await p.evaluate(() => history.length), steps);
   });
 
-  it("about.md closes to the About section", { hash: "#readme" }, async (p) => {
+  both("about.md closes to the About section", { hash: "#readme" }, async (p) => {
     await at(p, "#readme", "about");
     await p.keyboard.press("Escape");
     await at(p, "#about");
+    // its own box, not the section's, which has the same name
+    await focused(p, '[data-box="about"]:not([data-parent])');
   });
 
-  it("contact closes to where it was opened, also after a reload", {}, async (p) => {
+  both("contact closes to where it was opened, also after a reload", {}, async (p) => {
     await box(p, "projects").click();
     await at(p, "#projects");
-    await main(p).getByRole("button", { name: "contact" }).click();
+    await openFile(p, "contact.md");
     await at(p, "#contact", "contact");
     await p.reload();
     await at(p, "#contact", "contact");
@@ -95,13 +109,13 @@ describe("navigation", { concurrency: 4 }, () => {
     await at(p, "#projects");
   });
 
-  it("contact opened by a link closes to home", { hash: "#contact" }, async (p) => {
+  both("contact opened by a link closes to home", { hash: "#contact" }, async (p) => {
     await at(p, "#contact", "contact");
     await p.keyboard.press("Escape");
     await at(p, "");
   });
 
-  it("escape twice at once ends at home with the history intact", {}, async (p) => {
+  both("escape twice at once ends at home with the history intact", {}, async (p) => {
     await box(p, "projects").click();
     await box(p, "proj:0").click();
     await at(p, "#projects/ragnaroq", "proj:0");
@@ -114,7 +128,8 @@ describe("navigation", { concurrency: 4 }, () => {
     await at(p, "#projects");
   });
 
-  it("escape with the console open closes only the console", { hash: "#projects/ragnaroq" }, async (p) => {
+  both("escape with the console open closes only the console", { hash: "#projects/ragnaroq" }, async (p) => {
+    await at(p, "#projects/ragnaroq", "proj:0");
     await p.keyboard.press("Control+k");
     await p.getByRole("dialog").waitFor();
     await p.keyboard.press("Escape");
@@ -132,7 +147,7 @@ describe("navigation", { concurrency: 4 }, () => {
     await at(p, "");
   });
 
-  it("focus enters the page and returns to its box", {}, async (p) => {
+  both("focus enters the page and returns to its box", {}, async (p) => {
     await box(p, "projects").click();
     await box(p, "proj:1").focus();
     await p.keyboard.press("Enter");
@@ -141,10 +156,10 @@ describe("navigation", { concurrency: 4 }, () => {
     await focused(p, '[data-box="proj:1"]');
   });
 
-  it("focus goes to the page's box even when the file list opened it", {}, async (p) => {
-    await files(p).getByRole("button", { name: "ai_systems.yml" }).click();
+  both("focus goes to the page's box even when the file list opened it", {}, async (p) => {
+    await openFile(p, "ai_systems.yml");
     await focused(p, '[data-page="skill:5"]');
-    await p.getByRole("button", { name: "close" }).click();
+    await p.locator(OPEN).getByRole("button", { name: "close" }).click();
     await focused(p, '[data-box="skills"]');
   });
 
@@ -157,7 +172,7 @@ describe("navigation", { concurrency: 4 }, () => {
     await p.waitForFunction(() => document.activeElement?.textContent === "contact", null, { timeout: 2000 });
   });
 
-  it("Tab never reaches the graph behind a page", { hash: "#projects/ragnaroq" }, async (p) => {
+  both("Tab never reaches the graph behind a page", { hash: "#projects/ragnaroq" }, async (p) => {
     await focused(p, "[data-page]");
     for (let i = 0; i < 45; i++) {
       await p.keyboard.press("Tab");
@@ -183,8 +198,14 @@ describe("navigation", { concurrency: 4 }, () => {
     await at(p, "#about");
   });
 
-  it("an unknown address shows home", { hash: "#projects/wildfire" }, async (p) => {
+  both("an unknown address shows home", { hash: "#projects/wildfire" }, async (p) => {
     await box(p, "projects").waitFor();
     assert.equal(await p.locator("[data-page]").count(), 0);
+  });
+
+  it("phone: the name on the top bar goes home", { ...PHONE, hash: "#projects/ragnaroq" }, async (p) => {
+    await at(p, "#projects/ragnaroq", "proj:0");
+    await p.getByRole("banner").getByRole("button", { name: /portfolio/ }).click();
+    await at(p, "");
   });
 });

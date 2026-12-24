@@ -1,18 +1,6 @@
 /** One project's stable id. Derived from its place in PROJECTS (lib/data.ts). */
 export type ProjectId = `p${number}`;
 
-export type SectionId =
-  | "about"
-  | "experience"
-  | "skills"
-  | "education"
-  | "certificates"
-  | "contact"
-  | "gallery"
-  | ProjectId;
-
-export type NodeKind = "SOURCE" | "STAGING" | "MART" | "OUTPUT";
-
 export type AccentKey = "blue" | "teal" | "amber" | "green" | "violet";
 
 /** A node in the file-explorer tree. A folder has `children`; a leaf opens a
@@ -119,30 +107,24 @@ export interface Certificate {
 /* ── drill-down DAG ────────────────────────────────────────────────────── */
 export type ViewId = "overview" | "experience" | "projects" | "about";
 
-/** A node in any DAG view. Either drills into a sub-view or opens a modal. */
+/** A box in the graph. It either opens a section or a page. */
 export interface GNode {
   id: string;
-  kind: NodeKind;
-  /** human-readable heading — leads the node so non-technical readers skim fast */
   title: string;
-  /** dbt model path — shown quiet/secondary, carries the engineering voice */
-  label: string;
-  sub: string;
-  body: string;
   /** one plain line under the title */
   detail: string;
   /** headline numbers; the first is the one an item box shows */
   facts: Fact[];
-  /** how many models this main node stands for in the build count */
+  /** how many models a home box stands for in the build count */
   models?: number;
   accent: AccentKey;
-  /** clicking drills into this sub-view (an expandable main node) */
+  /** the section a home box opens */
   expandTo?: ViewId;
-  /** clicking opens this modal (a leaf node) */
+  /** the page an item box opens */
   modal?: ModalId;
 }
 
-/** Every modal-openable piece of content. */
+/** Every page of the site. */
 export type ModalId =
   | "about"
   | "contact"

@@ -6,6 +6,7 @@ import { accentColor } from "@/lib/data";
 import { modalLabel, pageAccent } from "@/lib/graph";
 import { boxOf, type Place } from "@/lib/route";
 import type { ModalId } from "@/lib/types";
+import { findBox } from "./node-box";
 import { PageBody } from "./sections";
 
 /* One page over the graph. The navigation and file list around it stay usable,
@@ -32,8 +33,7 @@ export default function PageView({
     const at = document.activeElement;
     if (at && at !== document.body && !at.closest("[data-page]")) return;
     const id = boxOf(was);
-    const box = id && document.querySelector<HTMLElement>(`[data-box="${id}"]`);
-    const back = box || (opener.current?.isConnected ? opener.current : null);
+    const back = (id && findBox(id)) || (opener.current?.isConnected ? opener.current : null);
     (back ?? document.querySelector<HTMLElement>("[data-graph] button"))?.focus({
       preventScroll: true,
     });

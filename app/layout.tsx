@@ -48,9 +48,9 @@ const person = {
   sameAs: [`https://${profile.github}`, `https://${profile.linkedin}`],
 };
 
-/* Runs before first paint: sets the saved theme, and skips the start-up log when
-   it has already played or the visitor followed a link to a section. */
-const beforePaint = `(function(){var d=document.documentElement.dataset;try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')d.theme=t;}catch(e){}try{if(location.hash.length>1||sessionStorage.getItem('booted'))d.booted='1';}catch(e){}})();`;
+/* Runs before first paint: sets the saved theme, and notes when the visitor
+   followed a link to somewhere other than the home screen. */
+const beforePaint = `(function(){var d=document.documentElement.dataset;try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')d.theme=t;}catch(e){}if(location.hash.length>1)d.first='elsewhere';})();`;
 
 export default function RootLayout({
   children,

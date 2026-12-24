@@ -48,7 +48,7 @@ export default function NavHeader({
               {c.onClick && !last ? (
                 <button
                   onClick={c.onClick}
-                  className="text-ink-muted transition-colors hover:text-ink"
+                  className="min-h-[24px] text-ink-muted transition-colors hover:text-ink"
                 >
                   {c.label}
                 </button>

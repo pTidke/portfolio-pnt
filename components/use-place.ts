@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fromHash, samePlace, stepFor, toHash, type Entry, type Place } from "@/lib/route";
 
 const HOME: Place = { view: "overview", modal: null };
@@ -59,10 +59,17 @@ export function usePlace() {
     [record, show],
   );
 
-  useEffect(() => {
+  // Before the first paint after loading, so a shared link opens on its place.
+  useLayoutEffect(() => {
     entry.current = arrived();
     show(entry.current.place);
     setReady(true);
+  }, [show]);
+  useLayoutEffect(() => {
+    if (ready) delete document.documentElement.dataset.first;
+  }, [ready]);
+
+  useEffect(() => {
 
     const onPop = () => {
       entry.current = arrived();

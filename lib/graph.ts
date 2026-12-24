@@ -6,7 +6,6 @@ import {
   PHOTOS,
   PROJECTS,
   SKILLS,
-  employer,
   readme,
   skillFile,
 } from "./data";
@@ -18,29 +17,11 @@ const projectLine = (p: Project) => p.status ?? p.stack.slice(0, 3).join(", ");
 const isLive = (p: Project) => p.links?.some((l) => l.kind === "live");
 const count = (n: number, label: string): Fact => ({ value: String(n), label });
 
-/* Root source node, anchored on the left of every view. */
-export const ROOT: GNode = {
-  id: "me",
-  kind: "SOURCE",
-  title: "Prajwal Tidke",
-  label: "src.prajwal",
-  sub: "",
-  body: "The source everything descends from.",
-  detail: "",
-  facts: [],
-  accent: "blue",
-  modal: "about",
-};
-
 /* Home: the three main boxes, in the order they should be read. */
 export const MAINS: GNode[] = [
   {
     id: "experience",
-    kind: "STAGING",
     title: "Experience",
-    label: "stg.experience",
-    sub: `${EXPERIENCE.length} roles`,
-    body: "Roles across finance, enterprise, and research.",
     detail: "TresVista, LTIMindtree and SDSU LINC Lab",
     facts: HEADLINES,
     models: EXPERIENCE.length,
@@ -49,11 +30,7 @@ export const MAINS: GNode[] = [
   },
   {
     id: "projects",
-    kind: "MART",
     title: "Projects",
-    label: "mart.projects",
-    sub: `${PROJECTS.length} case studies`,
-    body: "Things I have built and shipped.",
     detail: `${PROJECTS.slice(0, 3).map((p) => p.name).join(", ")} and more`,
     facts: [
       count(PROJECTS.length, "case studies"),
@@ -65,11 +42,7 @@ export const MAINS: GNode[] = [
   },
   {
     id: "about",
-    kind: "SOURCE",
     title: "About",
-    label: "src.about",
-    sub: "education & skills",
-    body: "Who I am and what I work with.",
     detail: "Education, skills and certificates",
     facts: [
       { value: "M.S.", label: "Big Data Analytics" },
@@ -89,11 +62,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
     children: [
       {
         id: "readme",
-        kind: "SOURCE",
         title: "About me",
-        label: "src.about_me",
-        sub: "",
-        body: "",
         detail: "Summary, focus and links",
         facts: [],
         accent: "blue",
@@ -101,11 +70,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
       },
       {
         id: "education",
-        kind: "SOURCE",
         title: "Education",
-        label: "src.education",
-        sub: "SDSU",
-        body: "Where the fundamentals were forged.",
         detail: "SDSU and IIITDM Jabalpur",
         facts: [{ value: "4.0 / 4.0", label: "master's CGPA" }],
         accent: "blue",
@@ -113,11 +78,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
       },
       {
         id: "skills",
-        kind: "STAGING",
         title: "Skills",
-        label: "stg.skills",
-        sub: `${SKILLS.length} domains`,
-        body: "The full data + AI toolchain.",
         detail: SKILLS.slice(0, 3).map((d) => d.name).join(", "),
         facts: [count(SKILLS.length, "domains")],
         accent: "teal",
@@ -125,11 +86,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
       },
       {
         id: "certificates",
-        kind: "MART",
         title: "Certificates & awards",
-        label: "mart.certificates",
-        sub: `${CERTIFICATES.length} certificates & awards`,
-        body: "Certifications and awards.",
         detail: "Microsoft, Databricks, dbt Labs, DataCamp",
         facts: [count(CERTIFICATES.length, "earned")],
         accent: "amber",
@@ -137,11 +94,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
       },
       {
         id: "gallery",
-        kind: "OUTPUT",
         title: "Photography",
-        label: "exp.gallery",
-        sub: "off the clock",
-        body: "Frames I take away from the keyboard.",
         detail: "Off the clock",
         facts: [count(PHOTOS.length, "photos")],
         accent: "violet",
@@ -153,11 +106,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
     parentId: "experience",
     children: EXPERIENCE.map((e, i) => ({
       id: `exp${i}`,
-      kind: "STAGING",
       title: e.company,
-      label: `stg.exp_${i + 1}`,
-      sub: e.role,
-      body: `${e.role} · ${e.span}`,
       detail: roleLine(e),
       facts: [{ value: e.highlight.value, label: e.highlight.label }],
       accent: "teal",
@@ -168,11 +117,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
     parentId: "projects",
     children: PROJECTS.map((p, i) => ({
       id: p.id,
-      kind: "MART",
       title: p.name,
-      label: `mart.${p.slug}`,
-      sub: p.status ?? "case study",
-      body: p.problem,
       detail: projectLine(p),
       facts: p.metrics.filter((m) => m.accent).map(({ value, label }) => ({ value, label })),
       accent: "amber",

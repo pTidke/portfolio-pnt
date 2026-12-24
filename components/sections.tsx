@@ -12,7 +12,7 @@ import {
   PHOTOS,
   TOOL_COLORS,
 } from "@/lib/data";
-import type { ModalId, Photo, SectionId } from "@/lib/types";
+import type { ModalId, Photo } from "@/lib/types";
 import { EASE } from "./motion";
 import { Block, Details, PageShell, Prose, ResumeButton, StatusPill, Tag } from "./ui";
 import AboutMd from "./about-md";
@@ -376,12 +376,4 @@ export function PageBody({ id, accent }: { id: ModalId; accent: string }) {
   if (kind === "proj") return <ProjectPage index={i} />;
   if (kind === "exp") return <RolePage index={i} />;
   return <SkillPage index={i} />;
-}
-
-/* ── the old phone page: every section, stacked ────────────────────────── */
-export function Section({ id, accent }: { id: SectionId; accent: string }) {
-  if (id === "experience")
-    return EXPERIENCE.map((e, i) => <RolePage key={e.file} index={i} />);
-  const project = PROJECTS.findIndex((p) => p.id === id);
-  return <PageBody id={project < 0 ? (id as ModalId) : `proj:${project}`} accent={accent} />;
 }

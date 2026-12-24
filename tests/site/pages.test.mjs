@@ -56,11 +56,11 @@ describe("pages", { concurrency: 4 }, () => {
   before(async () => { browser = await launch(); });
   after(() => browser.close());
 
-  for (const w of [1440])
+  for (const w of [1440, 390])
     for (const id of PAGES) {
       const hash = toHash(placeFor(id, "overview"));
       test(`${w}px ${hash} keeps every fact and drops the code`, async () => {
-        const p = await open(browser, { w, hash });
+        const p = await open(browser, { w, hash, touch: w < 700 });
         const page = p.locator(`[data-page="${id}"]`);
         await page.waitFor();
         const text = squash(await page.innerText());

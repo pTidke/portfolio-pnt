@@ -46,7 +46,7 @@ const TREE_MIN = 200;
 const TREE_MAX = 460;
 const clampWidth = (w: number) => Math.min(TREE_MAX, Math.max(TREE_MIN, w));
 
-/* ── file explorer (desktop) — collapsible folders ─────────────────────── */
+/* ── file explorer (from 1024px) — collapsible folders ─────────────────────── */
 export function FileTree({
   activeModal,
   accent,
@@ -179,7 +179,7 @@ export function FileTree({
   };
 
   return (
-    <nav aria-label="Files" className="relative flex-none" style={{ width }}>
+    <nav aria-label="Files" className="relative hidden flex-none lg:block" style={{ width }}>
       <div className="h-full overflow-y-auto border-r border-line bg-panel py-[14px]">
         <div className="px-4 pb-[10px] font-mono text-[11px] tracking-[1.5px] text-ink-lower">
           EXPLORER · portfolio
@@ -236,7 +236,7 @@ export function ConsoleDock({
   onJump: () => void;
 }) {
   return (
-    <aside aria-label="Assistant" className="flex-none border-t border-line bg-code px-4 py-[9px]">
+    <aside aria-label="Assistant" className="hidden flex-none border-t border-line bg-code px-4 py-[9px] lg:block">
       <div className="flex items-center gap-3 font-mono text-[11px]">
         <span className="flex items-center gap-[6px] text-accent-teal font-medium">
           <span className="dot inline-block h-[5px] w-[5px] bg-accent-teal" style={{ animation: "statuspulse 2s infinite" }} />
@@ -308,18 +308,22 @@ const MOBILE_BUTTON =
 
 /* Stays on screen, so the menu is always one tap away on a long page. */
 export function MobileTopBar({
+  onHome,
   onOpenMenu,
   onOpenAsk,
 }: {
+  onHome: () => void;
   onOpenMenu: () => void;
   onOpenAsk: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-[50] flex items-center gap-2 border-b border-line bg-chrome px-[14px] py-[6px]">
-      <span className="hidden items-center gap-[8px] font-mono text-[12px] text-ink-muted min-[360px]:flex">
-        <span className="dot inline-block h-[8px] w-[8px] bg-accent-green" />
+    <header className="flex flex-none items-center gap-2 border-b border-line bg-chrome py-[6px] pl-[18px] pr-[10px] lg:hidden">
+      <button
+        onClick={onHome}
+        className="hidden min-h-[44px] items-center font-mono text-[12px] text-ink-muted min-[360px]:flex"
+      >
         ~/portfolio
-      </span>
+      </button>
       <div className="ml-auto flex items-center gap-2">
         <ThemeToggle compact />
         <button onClick={onOpenAsk} className={MOBILE_BUTTON}>
@@ -335,7 +339,7 @@ export function MobileTopBar({
 
 export function MobileAskBar({ onOpenPalette }: { onOpenPalette: () => void }) {
   return (
-    <aside aria-label="Assistant" className="border-t border-line">
+    <aside aria-label="Assistant" className="flex-none border-t border-line lg:hidden">
       <button
         onClick={onOpenPalette}
         className="flex min-h-[52px] w-full items-center gap-[9px] bg-code px-[14px] text-left"

@@ -21,7 +21,7 @@ export async function open(
   });
   await context.addInitScript(
     ([seen, colours]) => {
-      if (seen) for (const k of ["opened", "booted"]) sessionStorage.setItem(k, "1");
+      if (seen) sessionStorage.setItem("opened", "1");
       if (colours) localStorage.setItem("theme", colours);
     },
     [played, theme],

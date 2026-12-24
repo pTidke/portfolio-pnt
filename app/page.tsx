@@ -3,10 +3,10 @@ import { employer, EXPERIENCE, profile, PROJECTS, readme, RESUME_URL } from "@/l
 
 export default function Page() {
   return (
-    <div className="min-h-screen p-2.5 sm:p-4">
+    <div className="p-2.5 sm:p-4">
       <Workspace />
       <noscript>
-        <style>{`.boot, .shell { display: none !important; }`}</style>
+        <style>{`.shell { display: none !important; }`}</style>
         <PlainPage />
       </noscript>
     </div>
