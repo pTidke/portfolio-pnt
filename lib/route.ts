@@ -13,10 +13,10 @@ const HOME: Place = { view: "overview", modal: null };
 
 const stem = (file: string) => file.replace(/\.[a-z]+$/, "").replace(/_/g, "-");
 
-/** Dialogs with a fixed address. The graph view behind each one is what a
- *  visitor sees when they arrive by link and then close the dialog. */
+/** Pages with a fixed address, and the section that holds each one's box.
+ *  Contact has no box: opened from a link, it sits over the home screen. */
 const FIXED: { hash: string; modal: ModalId; view: ViewId }[] = [
-  { hash: "readme", modal: "about", view: "overview" },
+  { hash: "readme", modal: "about", view: "about" },
   { hash: "contact", modal: "contact", view: "overview" },
   { hash: "education", modal: "education", view: "about" },
   { hash: "skills", modal: "skills", view: "about" },
@@ -54,4 +54,50 @@ export function fromHash(hash: string): Place {
     return { view: head, modal: null };
   }
   return HOME;
+}
+
+/** Where a page opens: over the section that holds its box. Contact has none,
+ *  so it stays with the section it was opened from. */
+export function placeFor(modal: ModalId, from: ViewId): Place {
+  if (modal === "contact") return { view: from, modal };
+  const fixed = FIXED.find((f) => f.modal === modal);
+  const kind = modal.split(":")[0];
+  return { view: fixed?.view ?? LISTS.find((l) => l.kind === kind)!.view, modal };
+}
+
+/** One level up: a page to its section, a section to home. */
+export function closeOf({ view, modal }: Place): Place {
+  return modal ? { view, modal: null } : HOME;
+}
+
+/** The box a page grows from. One skill domain shares the Skills box. */
+export function boxOf(modal: ModalId): ModalId | null {
+  if (modal === "contact") return null;
+  return modal.startsWith("skill:") ? "skills" : modal;
+}
+
+export const samePlace = (a: Place, b: Place) =>
+  a.view === b.view && a.modal === b.modal;
+
+/** What the browser history holds for one step. */
+export interface Entry {
+  place: Place;
+  /** addresses of the steps before it, newest last */
+  before: string[];
+}
+
+export type Step = "none" | "push" | "replace" | "back";
+
+/** What a move does to the browser history. Opening anything adds a step.
+ *  Closing never does: it goes back when that lands in the right place, and
+ *  otherwise takes over the step it closes. */
+export function stepFor(entry: Entry, next: Place): { step: Step; entry: Entry } {
+  const { place, before } = entry;
+  if (samePlace(place, next)) return { step: "none", entry };
+  if (!samePlace(closeOf(place), next)) {
+    return { step: "push", entry: { place: next, before: [...before, toHash(place)] } };
+  }
+  return before.length > 0 && before[before.length - 1] === toHash(next)
+    ? { step: "back", entry: { place: next, before: before.slice(0, -1) } }
+    : { step: "replace", entry: { place: next, before } };
 }

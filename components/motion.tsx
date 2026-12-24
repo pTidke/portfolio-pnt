@@ -1,88 +1,49 @@
-"use client";
+/* One easing for everything that settles: quick to start, slow to finish. */
+export const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE_CSS = `cubic-bezier(${EASE.join()})`;
 
-import { motion, type Variants, type Transition } from "framer-motion";
-import type { ReactNode } from "react";
+/* Timings in seconds. `lead` is the pause before the first pulse, `gap` the
+   time between two pulses, `fill` how long one box takes to light up. */
+export interface Pace {
+  lead: number;
+  gap: number;
+  fill: number;
+}
+export const OPENING: Pace = { lead: 0.26, gap: 0.19, fill: 0.52 };
+export const SECTION = { lead: 0.23, gap: 0.045, fill: 0.3, move: 0.46 };
+export const PAGE = { open: 0.52, title: 0.46, close: 0.38, fade: 0.18 };
 
-/* Premium easing + spring presets, used everywhere for a coherent feel. */
-export const EASE = [0.22, 1, 0.36, 1] as const; // easeOutExpo-ish
-export const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
+/** How long a pulse takes to run down a line of this many pixels. */
+export const pulseTime = (px: number) => Math.min(0.45, Math.max(0.24, px / 1150));
 
-export const spring: Transition = {
-  type: "spring",
-  stiffness: 420,
-  damping: 34,
-  mass: 0.9,
-};
-
-export const springSoft: Transition = {
-  type: "spring",
-  stiffness: 260,
-  damping: 30,
-};
-
-/* Stagger container — children reveal in sequence. */
-export const stagger: Variants = {
-  hidden: {},
-  show: {
-    transition: { staggerChildren: 0.055, delayChildren: 0.04 },
-  },
-};
-
-/* A single revealed child: lifts + fades in. */
-export const revealUp: Variants = {
-  hidden: { opacity: 0, y: 16, filter: "blur(6px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.55, ease: EASE },
-  },
-};
-
-export const revealLeft: Variants = {
-  hidden: { opacity: 0, x: -14 },
-  show: { opacity: 1, x: 0, transition: { duration: 0.5, ease: EASE } },
-};
-
-/* Convenience wrapper: a block that staggers its children in.
-   `inView` reveals on scroll-into-view (once); otherwise on mount. */
-export function Stagger({
-  children,
-  className,
-  inView = false,
-}: {
-  children: ReactNode;
-  className?: string;
-  inView?: boolean;
-}) {
-  const reveal = inView
-    ? ({ whileInView: "show", viewport: { once: true, margin: "-12% 0px" } } as const)
-    : ({ animate: "show" } as const);
-  return (
-    <motion.div
-      className={className}
-      variants={stagger}
-      initial="hidden"
-      {...reveal}
-    >
-      {children}
-    </motion.div>
-  );
+export interface Playing {
+  finished: Promise<void>;
+  /** ends it at once, in the finished state */
+  stop: () => void;
 }
 
-/* Convenience wrapper: a single child of a Stagger. */
-export function Item({
-  children,
-  className,
-  variants = revealUp,
-}: {
-  children: ReactNode;
-  className?: string;
-  variants?: Variants;
-}) {
-  return (
-    <motion.div className={className} variants={variants}>
-      {children}
-    </motion.div>
-  );
+export const calm = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The one way to start a scripted animation. With reduced motion it does
+ *  nothing and resolves at once. Times are in seconds. */
+export function play(
+  el: Element,
+  keyframes: Keyframe[],
+  { duration, delay = 0, easing = EASE_CSS, fill = "backwards" }: {
+    duration: number;
+    delay?: number;
+    easing?: string;
+    fill?: FillMode;
+  },
+): Playing {
+  if (calm()) return { finished: Promise.resolve(), stop: () => {} };
+  const run = el.animate(keyframes, {
+    duration: duration * 1000,
+    delay: delay * 1000,
+    easing,
+    fill,
+  });
+  const end = () => {};
+  return { finished: run.finished.then(end, end), stop: () => run.cancel() };
 }

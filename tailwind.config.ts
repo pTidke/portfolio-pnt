@@ -35,7 +35,7 @@ const config: Config = {
           DEFAULT: "var(--c-line)",
           soft: "var(--c-line-soft)",
           mid: "var(--c-line-mid)",
-          code: "var(--c-line-code)",
+          hover: "var(--c-line-hover)",
         },
         ink: {
           DEFAULT: "var(--c-ink)",
@@ -55,14 +55,7 @@ const config: Config = {
           teal: "var(--c-accent-teal)",
           amber: "var(--c-accent-amber)",
           green: "var(--c-accent-green)",
-          purple: "var(--c-accent-purple)",
           violet: "var(--c-accent-violet)",
-        },
-        syntax: {
-          keyword: "var(--c-accent-blue)",
-          string: "var(--c-syntax-string)",
-          jinja: "var(--c-accent-purple)",
-          bool: "var(--c-accent-amber)",
         },
       },
       fontFamily: {
@@ -74,13 +67,9 @@ const config: Config = {
           "0%,100%": { opacity: "1" },
           "50%": { opacity: "0" },
         },
-        dash: {
-          to: { strokeDashoffset: "-22" },
-        },
       },
       animation: {
         blink: "blink 1.1s steps(1) infinite",
-        dash: "dash 1s linear infinite",
       },
     },
   },

@@ -1,4 +1,4 @@
-# Portfolio — IDE / dbt-DAG themed
+# Portfolio, drawn as a lineage graph in an editor window
 
 Next.js (App Router) + Tailwind CSS + Framer Motion.
 
@@ -12,13 +12,14 @@ npm run build    # production build
 
 ## Where to edit content
 
-**Everything visible lives in `lib/data.ts`.** The graph, file explorer, jump
-list, phone layout, addresses and item counts are all derived from it.
+**Everything visible lives in `lib/data.ts`.** The graph, file list, jump
+list, addresses and item counts are all derived from it.
 
 - `profile`: name, title, status, location, links
-- `readme`: the About card
+- `readme`: the About me page; its `tagline` is the sentence under the name
 - `EXPERIENCE`: one entry per role. `company` is the employer; add `client` when
-  the work was delivered to someone else.
+  the work was delivered to someone else. `highlight` is the number on its box.
+- `HEADLINES`: the three numbers on the Experience box on the home screen
 - `SKILLS`: domains and tools
 - `PROJECTS`: case studies, in reading order. Give each a unique `id` (`p1`, `p2`…);
   set `status` when the work is private, and leave out `links`.
@@ -54,24 +55,49 @@ server instance.
 
 ## Navigation
 
-- **Desktop:** the overview shows `src.prajwal` → About, Experience, Projects. Each
-  expands into its own graph (`lib/graph.ts`), and a leaf opens a dialog.
-- **Phones** (under 880px): the same content as one scrolling page, in the order set
-  by `MOBILE_ORDER` in `components/Workspace.tsx`.
-- Every view and dialog has an address, such as `#projects/ragnaroq` or `#contact`
-  (`lib/route.ts`). On a phone the same link scrolls to that section.
+- **Home** shows the name and three boxes: Experience, Projects and About. A box
+  opens its section, and an item there opens a page. The graph is described in
+  `lib/graph.ts`.
+- **One layout for every screen.** The graph goes side by side when its own area is
+  at least 720px wide and stacks when it is narrower. The file list appears from
+  1024px of window width; below that there is a top bar with a menu.
+- Every section and page has an address, such as `#projects/ragnaroq` or `#contact`
+  (`lib/route.ts`), and the back button works through them.
+- The opening animation plays once per visit, on the home screen. To see it again,
+  open the site in a new tab.
 
 ## Layout map
 
-- `components/Workspace.tsx`: state, history, responsive shell
-- `components/nav.tsx`: navigation header + breadcrumb
-- `components/dag.tsx`: the lineage graph
-- `components/modal.tsx`: dialog shell; `ModalBody` (in `sections.tsx`) fills it
-- `components/use-dialog.ts`: focus in and out of dialogs
-- `components/chrome.tsx`: title bar, file explorer, console dock, phone bars
-- `components/sections.tsx`: content panels
-- `components/about-md.tsx`: the About card
-- `components/palette.tsx`: jump list and Ask AI
-- `components/ui.tsx`: code blocks, section shell, pills, tags
+- `components/Workspace.tsx`: puts the window together
+- `components/use-place.ts`: the current section and page, in step with the address
+- `components/lineage.tsx`: the graph, its opening and the move between sections
+- `components/node-box.tsx`, `components/lines.tsx`: one box; the lines and pulses
+- `components/page-view.tsx`: an open page, growing from its box and back
+- `components/sections.tsx`: what each page contains
+- `components/motion.tsx`: every timing, and the one function that starts animations
+- `components/morph.ts`: moving a box, a title or a page from one shape to another
+- `components/nav.tsx`, `components/chrome.tsx`: links and breadcrumb; title bar,
+  file list, build line and phone bars
+- `components/palette.tsx`, `components/use-dialog.ts`: jump list and Ask AI; focus
+- `components/about-md.tsx`: the About me page
+- `components/ui.tsx`: figures, tables, pills, tags
+
+## Tests
+
+```bash
+npm test             # content and addresses, a second or two
+```
+
+```bash
+npm run build && npm start -- -p 3100
+```
+
+```bash
+npm run test:site    # in a second terminal: every screen in a real browser
+```
+
+The second set uses Playwright. Install its browser once with
+`npx playwright install chromium`, or point `CHROMIUM` at one you already have. To
+test another address, set `SITE_URL`.
 
 Design rules are in `DESIGN.md`; audience and voice are in `PRODUCT.md`.

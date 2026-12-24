@@ -1,22 +1,10 @@
 /** One project's stable id. Derived from its place in PROJECTS (lib/data.ts). */
 export type ProjectId = `p${number}`;
 
-export type SectionId =
-  | "about"
-  | "experience"
-  | "skills"
-  | "education"
-  | "certificates"
-  | "contact"
-  | "gallery"
-  | ProjectId;
-
-export type NodeKind = "SOURCE" | "STAGING" | "MART" | "OUTPUT";
-
 export type AccentKey = "blue" | "teal" | "amber" | "green" | "violet";
 
 /** A node in the file-explorer tree. A folder has `children`; a leaf opens a
- *  dialog (`modal`). `resume` is the download row. */
+ *  page (`modal`). `resume` is the download row. */
 export interface TreeNode {
   label: string;
   key: string;
@@ -49,13 +37,19 @@ export interface ExternalLink {
   kind?: "repo" | "live" | "data";
 }
 
+/** One number or short result with the words that explain it. */
+export interface Fact {
+  value: string;
+  label: string;
+}
+
 export interface Experience {
   role: string;
   /** employer of record */
   company: string;
   /** who the work was delivered to, when that was not the employer */
   client?: string;
-  /** file name shown in the explorer, breadcrumb and dialog */
+  /** file name shown in the explorer, breadcrumb and page */
   file: string;
   span: string;
   body: string;
@@ -64,6 +58,9 @@ export interface Experience {
   product: string;
   domain: string;
   columns: { label: string; value: string }[];
+  /** the one result shown on this role's box. `column` names the entry in
+   *  `columns` it restates, so the two cannot drift apart. */
+  highlight: Fact & { column: string };
   /** product/demo link — e.g. the live KALM app */
   link?: ExternalLink;
 }
@@ -110,24 +107,24 @@ export interface Certificate {
 /* ── drill-down DAG ────────────────────────────────────────────────────── */
 export type ViewId = "overview" | "experience" | "projects" | "about";
 
-/** A node in any DAG view. Either drills into a sub-view or opens a modal. */
+/** A box in the graph. It either opens a section or a page. */
 export interface GNode {
   id: string;
-  kind: NodeKind;
-  /** human-readable heading — leads the node so non-technical readers skim fast */
   title: string;
-  /** dbt model path — shown quiet/secondary, carries the engineering voice */
-  label: string;
-  sub: string;
-  body: string;
+  /** one plain line under the title */
+  detail: string;
+  /** headline numbers; the first is the one an item box shows */
+  facts: Fact[];
+  /** how many models a home box stands for in the build count */
+  models?: number;
   accent: AccentKey;
-  /** clicking drills into this sub-view (an expandable main node) */
+  /** the section a home box opens */
   expandTo?: ViewId;
-  /** clicking opens this modal (a leaf node) */
+  /** the page an item box opens */
   modal?: ModalId;
 }
 
-/** Every modal-openable piece of content. */
+/** Every page of the site. */
 export type ModalId =
   | "about"
   | "contact"

@@ -2,11 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
-/* The last control outside any dialog that opened one. Jumping from the console
-   straight into a dialog replaces the element that had focus, so this is the
-   place to fall back to. */
-let origin: HTMLElement | null = null;
-
 const dialogOf = (el: Element | null) =>
   el?.closest<HTMLElement>('[role="dialog"]') ?? null;
 
@@ -18,11 +13,9 @@ export function useDialog(open: boolean, focusRef: RefObject<HTMLElement | null>
   // Read the focused element before `inert` takes focus away from it.
   useLayoutEffect(() => {
     if (!open) return;
-    const active = document.activeElement as HTMLElement | null;
-    returnTo.current = active;
+    returnTo.current = document.activeElement as HTMLElement | null;
     const dialog = dialogOf(focusRef.current);
     if (dialog) dialog.inert = false; // reopened while still closing
-    if (active && active !== document.body && !dialogOf(active)) origin = active;
   }, [open, focusRef]);
 
   useEffect(() => {
@@ -36,11 +29,10 @@ export function useDialog(open: boolean, focusRef: RefObject<HTMLElement | null>
       const dialog = dialogOf(focusRef.current);
       if (dialog) dialog.inert = true;
       requestAnimationFrame(() => {
-        for (const el of [returnTo.current, origin]) {
-          if (!el?.isConnected || el === document.body) continue;
-          el.focus({ preventScroll: true });
-          if (document.activeElement === el) return;
-        }
+        // What the visitor chose here may have opened a page, which has focus now.
+        const at = document.activeElement;
+        if (at && at !== document.body && !dialogOf(at)) return;
+        if (returnTo.current?.isConnected) returnTo.current.focus({ preventScroll: true });
       });
     };
   }, [open, focusRef]);

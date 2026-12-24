@@ -48,9 +48,13 @@ const person = {
   sameAs: [`https://${profile.github}`, `https://${profile.linkedin}`],
 };
 
-/* Runs before first paint: sets the saved theme, and skips the start-up log when
-   it has already played or the visitor followed a link to a section. */
-const beforePaint = `(function(){var d=document.documentElement.dataset;try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')d.theme=t;}catch(e){}try{if(location.hash.length>1||sessionStorage.getItem('booted'))d.booted='1';}catch(e){}})();`;
+/* Runs before first paint: sets the saved theme, and notes what the first screen
+   is: the opening, or somewhere other than the home screen. app/globals.css holds
+   the page back to match. The site clears the note when it takes over. If its
+   scripts are late or never come, everything is shown: after one second on the home
+   screen, because the opening takes almost two more and has to be done within three,
+   and after 2.5 elsewhere. In a background tab the wait starts when it is looked at. */
+const beforePaint = `(function(){var d=document.documentElement.dataset;try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')d.theme=t;}catch(e){}var f=location.hash.length>1?'elsewhere':'opening';if(f=='opening'){try{if(sessionStorage.getItem('opened'))f=''}catch(e){}if(matchMedia('(prefers-reduced-motion: reduce)').matches)f=''}if(f){d.first=f;var v='visibilitychange',go=function(){if(document.hidden)return;document.removeEventListener(v,go);setTimeout(function(){delete d.first},f=='opening'?1000:2500)};document.addEventListener(v,go);go()}})();`;
 
 export default function RootLayout({
   children,

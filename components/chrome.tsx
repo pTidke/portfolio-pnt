@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { TREE, accentColor, BUILD, RESUME_URL, WINDOW_LIGHTS } from "@/lib/data";
 import type { ModalId, TreeNode } from "@/lib/types";
-import { EASE } from "./motion";
 import ThemeToggle from "./theme-toggle";
 
 /* ── window title bar (desktop) ────────────────────────────────────────── */
@@ -46,7 +44,7 @@ const TREE_MIN = 200;
 const TREE_MAX = 460;
 const clampWidth = (w: number) => Math.min(TREE_MAX, Math.max(TREE_MIN, w));
 
-/* ── file explorer (desktop) — collapsible folders ─────────────────────── */
+/* ── file explorer (from 1024px) — collapsible folders ─────────────────────── */
 export function FileTree({
   activeModal,
   accent,
@@ -114,24 +112,12 @@ export function FileTree({
             </span>
             <span className="truncate">{node.label}</span>
           </button>
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2, ease: EASE }}
-                className="overflow-hidden"
-              >
-                {node.children.map((c) => renderNode(c, depth + 1))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {open && node.children.map((c) => renderNode(c, depth + 1))}
         </div>
       );
     }
 
-    /* leaf — the résumé is a file to open, everything else opens a dialog */
+    /* leaf — the résumé is a file to open, everything else opens a page */
     const active = !!node.modal && activeModal === node.modal;
     const className =
       "flex w-full min-w-0 items-center gap-2 text-left font-mono text-[13px] no-underline transition-colors " +
@@ -179,7 +165,7 @@ export function FileTree({
   };
 
   return (
-    <nav aria-label="Files" className="relative flex-none" style={{ width }}>
+    <nav aria-label="Files" className="relative hidden flex-none lg:block" style={{ width }}>
       <div className="h-full overflow-y-auto border-r border-line bg-panel py-[14px]">
         <div className="px-4 pb-[10px] font-mono text-[11px] tracking-[1.5px] text-ink-lower">
           EXPLORER · portfolio
@@ -227,24 +213,39 @@ function FileIcon() {
   );
 }
 
+/** The build count. It climbs during the opening, and keeps its width. */
+function Passed({ count }: { count: number }) {
+  return (
+    <span
+      data-pass
+      className="inline-block text-accent-green"
+      style={{ minWidth: `${`PASS=${BUILD.pass}`.length}ch` }}
+    >
+      PASS={count}
+    </span>
+  );
+}
+
 /* ── console dock (desktop) ────────────────────────────────────────────── */
 export function ConsoleDock({
+  passed,
   onAsk,
   onJump,
 }: {
+  passed: number;
   onAsk: () => void;
   onJump: () => void;
 }) {
   return (
-    <aside aria-label="Assistant" className="flex-none border-t border-line bg-code px-4 py-[9px]">
+    <aside aria-label="Assistant" className="hidden flex-none border-t border-line bg-code px-4 py-[9px] lg:block">
       <div className="flex items-center gap-3 font-mono text-[11px]">
         <span className="flex items-center gap-[6px] text-accent-teal font-medium">
-          <span className="dot inline-block h-[5px] w-[5px] bg-accent-teal" style={{ animation: "statuspulse 2s infinite" }} />
+          <span className="dot inline-block h-[5px] w-[5px] bg-accent-teal" />
           Bay Area - Open to Work
         </span>
         <span className="hidden text-ink-lower sm:inline">|</span>
         <span className="hidden text-ink-ghost sm:inline">
-          <span className="text-accent-green">PASS={BUILD.pass}</span>{" "}
+          <Passed count={passed} />{" "}
           <span className="text-ink-low">
             WARN={BUILD.warn} ERROR={BUILD.error}
           </span>{" "}
@@ -279,11 +280,7 @@ export function ConsoleDock({
               "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-accent-teal) 22%, transparent), transparent)",
           }}
         />
-        <span
-          className="font-mono text-[15px] text-accent-teal"
-          style={{ animation: "statuspulse 2s infinite" }}
-          aria-hidden
-        >
+        <span className="font-mono text-[15px] text-accent-teal" aria-hidden>
           ✦
         </span>
         <span className="flex min-w-0 flex-col">
@@ -308,18 +305,22 @@ const MOBILE_BUTTON =
 
 /* Stays on screen, so the menu is always one tap away on a long page. */
 export function MobileTopBar({
+  onHome,
   onOpenMenu,
   onOpenAsk,
 }: {
+  onHome: () => void;
   onOpenMenu: () => void;
   onOpenAsk: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-[50] flex items-center gap-2 border-b border-line bg-chrome px-[14px] py-[6px]">
-      <span className="hidden items-center gap-[8px] font-mono text-[12px] text-ink-muted min-[360px]:flex">
-        <span className="dot inline-block h-[8px] w-[8px] bg-accent-green" />
+    <header className="flex flex-none items-center gap-2 border-b border-line bg-chrome py-[6px] pl-[18px] pr-[10px] lg:hidden">
+      <button
+        onClick={onHome}
+        className="hidden min-h-[44px] items-center font-mono text-[12px] text-ink-muted min-[360px]:flex"
+      >
         ~/portfolio
-      </span>
+      </button>
       <div className="ml-auto flex items-center gap-2">
         <ThemeToggle compact />
         <button onClick={onOpenAsk} className={MOBILE_BUTTON}>
@@ -333,9 +334,15 @@ export function MobileTopBar({
   );
 }
 
-export function MobileAskBar({ onOpenPalette }: { onOpenPalette: () => void }) {
+export function MobileAskBar({
+  passed,
+  onOpenPalette,
+}: {
+  passed: number;
+  onOpenPalette: () => void;
+}) {
   return (
-    <aside aria-label="Assistant" className="border-t border-line">
+    <aside aria-label="Assistant" className="flex-none border-t border-line lg:hidden">
       <button
         onClick={onOpenPalette}
         className="flex min-h-[52px] w-full items-center gap-[9px] bg-code px-[14px] text-left"
@@ -344,8 +351,8 @@ export function MobileAskBar({ onOpenPalette }: { onOpenPalette: () => void }) {
         <span className="font-mono text-[12.5px] text-ink-muted">
           ask my AI anything about my work
         </span>
-        <span className="ml-auto font-mono text-[11px] text-accent-green">
-          PASS={BUILD.pass}
+        <span className="ml-auto font-mono text-[11px]">
+          <Passed count={passed} />
         </span>
       </button>
     </aside>
