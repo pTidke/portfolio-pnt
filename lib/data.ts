@@ -1,4 +1,5 @@
 import type {
+  Fact,
   Experience,
   Project,
   SkillDomain,
@@ -94,6 +95,7 @@ export const EXPERIENCE: Experience[] = [
       { label: "crisis_routing", value: "5-stage deterministic state machine" },
       { label: "compliance", value: "HIPAA-aligned PII/PHI" },
     ],
+    highlight: { column: "p95_latency", value: "3.8s → 1.7s", label: "p95 latency" },
     link: { label: "Visit KALM (MyTrailer)", href: "https://kalm-omega.vercel.app/", kind: "live" },
   },
   {
@@ -116,6 +118,7 @@ export const EXPERIENCE: Experience[] = [
       { label: "data_feeds", value: "7 integrated" },
       { label: "mentoring", value: "4 data analysts · Best Mentor Award" },
     ],
+    highlight: { column: "ingestion_volume", value: "1.2 TB/day", label: "ingestion volume" },
   },
   {
     role: "Senior Data Engineer",
@@ -135,6 +138,7 @@ export const EXPERIENCE: Experience[] = [
       { label: "migration", value: "legacy to AWS Glue/Snowflake" },
       { label: "reporting", value: "Power BI (NA) & QuickSight (EU)" },
     ],
+    highlight: { column: "operating_savings", value: "$650K/year", label: "operating savings" },
   },
   {
     role: "Data Engineer",
@@ -153,7 +157,15 @@ export const EXPERIENCE: Experience[] = [
       { label: "pipelines_validated", value: "7+ downstream" },
       { label: "tuning_strategies", value: "predicate pushdown & indexing" },
     ],
+    highlight: { column: "regulatory_reporting", value: "-80%", label: "regulatory reporting timelines" },
   },
+];
+
+/* The three numbers on the Experience box of the home screen. */
+export const HEADLINES: Fact[] = [
+  { value: "5+ years", label: "building pipelines" }, // readme.summary
+  { value: "$650K", label: "saved a year" }, // LTIMindtree, Carrier Global
+  { value: "1.2 TB", label: "moved a day" }, // TresVista, CPP Investments
 ];
 
 /** Employer of record, with the client the work was delivered to. */

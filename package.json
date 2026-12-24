@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test \"tests/lib/*.test.mjs\"",
+    "test:site": "node --test \"tests/site/*.test.mjs\""
   },
   "dependencies": {
     "@azure/ai-projects": "^2.2.0",

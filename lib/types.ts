@@ -49,6 +49,12 @@ export interface ExternalLink {
   kind?: "repo" | "live" | "data";
 }
 
+/** One number or short result with the words that explain it. */
+export interface Fact {
+  value: string;
+  label: string;
+}
+
 export interface Experience {
   role: string;
   /** employer of record */
@@ -64,6 +70,9 @@ export interface Experience {
   product: string;
   domain: string;
   columns: { label: string; value: string }[];
+  /** the one result shown on this role's box. `column` names the entry in
+   *  `columns` it restates, so the two cannot drift apart. */
+  highlight: Fact & { column: string };
   /** product/demo link — e.g. the live KALM app */
   link?: ExternalLink;
 }
@@ -120,6 +129,12 @@ export interface GNode {
   label: string;
   sub: string;
   body: string;
+  /** one plain line under the title */
+  detail: string;
+  /** headline numbers; the first is the one an item box shows */
+  facts: Fact[];
+  /** how many models this main node stands for in the build count */
+  models?: number;
   accent: AccentKey;
   /** clicking drills into this sub-view (an expandable main node) */
   expandTo?: ViewId;
