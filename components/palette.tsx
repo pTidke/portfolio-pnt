@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { JUMP_GROUPS, accentColor, ASK_SUGGESTIONS } from "@/lib/data";
+import { JUMP_GROUPS, accentColor, ASK_SUGGESTIONS, profile } from "@/lib/data";
 import type { JumpItem } from "@/lib/types";
 import { EASE } from "./motion";
 import { Markdown } from "./markdown";
+import { useDialog } from "./use-dialog";
 
 type Mode = "jump" | "ask";
 interface Msg {
@@ -35,8 +36,8 @@ export default function CommandPalette({
   const [messages, setMessages] = useState<Msg[]>([]);
   const [sending, setSending] = useState(false);
   const conversationId = useRef<string | undefined>(undefined);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const askRef = useRef<HTMLTextAreaElement>(null);
+  // whichever field the current mode shows
+  const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const keyNav = useRef(false);
@@ -44,15 +45,19 @@ export default function CommandPalette({
   useEffect(() => {
     if (open) {
       setMode(initialMode); // open in the mode the trigger asked for (⌘K → ask)
-      setTimeout(
-        () => (initialMode === "ask" ? askRef : inputRef).current?.focus(),
-        40,
-      );
     } else {
       setQuery("");
       setSel(0);
     }
   }, [open, initialMode]);
+  useDialog(open, fieldRef);
+
+  // Each mode has its own field, so focus follows the mode as well.
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => fieldRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [open, mode]);
 
   const groups = useMemo(() => {
     const q = query.toLowerCase().trim();
@@ -98,33 +103,45 @@ export default function CommandPalette({
   }
 
   /* ── Ask AI — live via /api/ask (Azure AI Foundry Agent). ─────────────── */
-  async function sendAsk() {
-    const q = askInput.trim();
+  async function sendAsk(text = askInput) {
+    const q = text.trim();
     if (!q || sending) return;
     setMessages((m) => [...m, { role: "user", text: q }]);
     setAskInput("");
     setSending(true);
+
+    let reply: string | null = null;
+    let problem = "I couldn't reach the assistant.";
     try {
       const res = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: q, conversationId: conversationId.current }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "request failed");
-      conversationId.current = data.conversationId; // keep the conversation for follow-ups
-      setMessages((m) => [...m, { role: "assistant", text: data.answer }]);
+      if (res.ok) {
+        const data = await res.json();
+        conversationId.current = data.conversationId; // keep the conversation for follow-ups
+        reply = data.answer;
+      } else if (res.status === 429) {
+        problem = "That's a lot of questions in a short time. The assistant takes more in a few minutes.";
+      }
     } catch {
+      /* offline, or the reply was not JSON — the default message covers both */
+    }
+
+    if (reply !== null) {
+      setMessages((m) => [...m, { role: "assistant", text: reply }]);
+    } else {
       setMessages((m) => [
         ...m,
         {
           role: "assistant",
-          text: "Sorry — I couldn't reach the assistant just now. Try again in a moment, or reach me from the contact page.",
+          text: `${problem} Your question is back in the box, so you can send it again. You can also [email me](mailto:${profile.email}).`,
         },
       ]);
-    } finally {
-      setSending(false);
+      setAskInput((typed) => typed || q);
     }
+    setSending(false);
   }
 
   const tabStyle = (activeMode: Mode) =>
@@ -145,41 +162,48 @@ export default function CommandPalette({
           style={{ background: "var(--c-scrim)" }}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Console"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ duration: 0.34, ease: EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-[50vh] max-h-[460px] w-full max-w-[1480px] flex-col overflow-hidden border-x border-t border-line-mid bg-panel"
+            className="flex h-[70dvh] max-h-[460px] w-full sm:h-[50vh] max-w-[1480px] flex-col overflow-hidden border-x border-t border-line-mid bg-panel"
             style={{ boxShadow: "var(--shadow-pop)" }}
           >
             {/* header — console identity + mode tabs */}
             <div className="flex flex-none items-center gap-3 border-b border-line bg-chrome px-4 py-[9px]">
-              <span className="flex items-center gap-[7px] font-mono text-[10px] tracking-[1.5px] text-ink-lower">
+              <span className="flex items-center gap-[7px] font-mono text-[11px] tracking-[1.5px] text-ink-lower">
                 <span className="dot inline-block h-[7px] w-[7px] bg-accent-blue" />
                 CONSOLE
               </span>
               <div className="ml-auto flex items-center gap-2">
                 <button
                   onClick={() => setMode("jump")}
-                  className="cursor-pointer px-[11px] py-1 font-mono text-[12px]"
+                  aria-pressed={mode === "jump"}
+                  className="flex h-11 cursor-pointer items-center px-[13px] font-mono text-[12px] sm:h-7"
                   style={tabStyle("jump")}
                 >
                   jump
                 </button>
                 <button
                   onClick={() => setMode("ask")}
-                  className="cursor-pointer px-[11px] py-1 font-mono text-[12px]"
+                  aria-pressed={mode === "ask"}
+                  className="flex h-11 cursor-pointer items-center px-[13px] font-mono text-[12px] sm:h-7"
                   style={tabStyle("ask")}
                 >
                   ask AI
                 </button>
                 <button
                   onClick={onClose}
-                  aria-label="close console"
-                  className="ml-1 border border-line-mid px-[8px] py-1 font-mono text-[11px] text-ink-low transition-colors hover:text-ink"
+                  className="ml-1 flex h-11 items-center border border-line-mid px-[13px] font-mono text-[11px] text-ink-muted transition-colors hover:text-ink sm:h-7 sm:px-[9px]"
                 >
-                  esc
+                  <span className="sm:hidden">close</span>
+                  <span className="hidden sm:inline">
+                    <span className="sr-only">close console, </span>esc
+                  </span>
                 </button>
               </div>
             </div>
@@ -187,10 +211,15 @@ export default function CommandPalette({
             {/* ── JUMP ─────────────────────────────────────────────────── */}
             {mode === "jump" && (
               <>
-                <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+                <div
+                  id="jump-list"
+                  role="listbox"
+                  aria-label="Places on this site"
+                  className="min-h-0 flex-1 overflow-y-auto px-2 py-2"
+                >
                   {groups.map((g) => (
-                    <div key={g.label} className="mb-1">
-                      <div className="px-3 py-[6px] font-mono text-[10px] tracking-[1.5px] text-ink-lower">
+                    <div key={g.label} role="group" aria-label={g.label} className="mb-1">
+                      <div aria-hidden className="px-3 py-[6px] font-mono text-[11px] tracking-[1.5px] text-ink-lower">
                         {g.label}
                       </div>
                       {g.items.map((it) => {
@@ -198,6 +227,10 @@ export default function CommandPalette({
                         return (
                           <button
                             key={it.key}
+                            id={`jump-${it.key}`}
+                            role="option"
+                            aria-selected={on}
+                            tabIndex={-1}
                             ref={(el) => {
                               rowRefs.current[it.key] = el;
                             }}
@@ -205,7 +238,7 @@ export default function CommandPalette({
                             onMouseEnter={() =>
                               setSel(flat.findIndex((f) => f.key === it.key))
                             }
-                            className="flex w-full items-center gap-[11px] px-3 py-[9px] text-left"
+                            className="flex min-h-[44px] w-full items-center gap-[11px] px-3 py-[9px] text-left sm:min-h-0"
                             style={{
                               background: on ? "var(--c-active)" : "transparent",
                               borderLeft: `2px solid ${on ? accent : "transparent"}`,
@@ -215,13 +248,13 @@ export default function CommandPalette({
                               className="dot inline-block h-2 w-2 flex-none"
                               style={{ background: accentColor[it.accent] }}
                             />
-                            <span className="text-[13px] text-ink">
+                            <span className="min-w-0 text-[15px] text-ink sm:text-[13px]">
                               {it.title}
                             </span>
-                            <span className="text-[12.5px] text-ink-ghost">
+                            <span className="hidden flex-none text-[12.5px] text-ink-ghost sm:inline">
                               {it.hint}
                             </span>
-                            <span className="ml-auto font-mono text-[11px] text-ink-lower">
+                            <span className="ml-auto hidden flex-none font-mono text-[11px] text-ink-lower sm:inline">
                               {it.file}
                             </span>
                           </button>
@@ -241,7 +274,14 @@ export default function CommandPalette({
                 <div className="flex flex-none items-center gap-[10px] border-t border-line bg-code px-4 py-[12px]">
                   <span className="font-mono text-[13px] text-accent-blue">▸</span>
                   <input
-                    ref={inputRef}
+                    ref={(el) => {
+                      fieldRef.current = el;
+                    }}
+                    role="combobox"
+                    aria-label="Filter places"
+                    aria-expanded="true"
+                    aria-controls="jump-list"
+                    aria-activedescendant={selKey ? `jump-${selKey}` : undefined}
                     value={query}
                     onChange={(e) => {
                       setQuery(e.target.value);
@@ -249,7 +289,7 @@ export default function CommandPalette({
                     }}
                     onKeyDown={onSearchKey}
                     placeholder="type to filter — a role, project, skill…"
-                    className="flex-1 bg-transparent font-mono text-[13px] text-ink"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-[16px] text-ink placeholder:text-ink-low sm:text-[13px]"
                   />
                   <span className="hidden font-mono text-[11px] text-ink-lower sm:inline">
                     ↑↓ move · ↵ open · esc close
@@ -263,28 +303,27 @@ export default function CommandPalette({
               <>
                 <div
                   ref={scrollRef}
+                  role="log"
+                  aria-label="Conversation"
+                  tabIndex={0}
                   className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-[14px]"
                 >
                   {messages.length === 0 && (
-                    <div className="text-[13px] leading-[1.5] text-ink-faint">
-                      <span className="mb-[10px] inline-flex items-center gap-[6px] border border-line-mid px-[8px] py-[3px] font-mono text-[10px] uppercase tracking-[1px] text-accent-red">
-                        <span className="dot inline-block h-[5px] w-[5px] bg-accent-green" />
-                        Live
-                      </span>
-                      <div>
-                        You can ask anything about my work —{" "}
-                        {ASK_SUGGESTIONS.map((s, i) => (
-                          <span key={i}>
-                            <span className="text-accent-blue">{s}</span>
-                            {i < ASK_SUGGESTIONS.length - 1 ? ", " : ""}
-                          </span>
+                    <div className="text-[15px] leading-[1.5] text-ink-muted sm:text-[13px]">
+                      <p className="max-w-[60ch]">
+                        Ask about my work, or start with one of these. Answers come
+                        from an AI, so check anything important against my résumé.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {ASK_SUGGESTIONS.map((q) => (
+                          <button
+                            key={q}
+                            onClick={() => sendAsk(q)}
+                            className="min-h-[44px] border border-line-mid bg-card px-3 py-[6px] text-left text-ink-soft transition-colors hover:border-line-hover sm:min-h-0"
+                          >
+                            {q}
+                          </button>
                         ))}
-                        .
-                      </div>
-                      <div className="mt-[10px] font-mono text-[11px] text-ink-low">
-                        Still improvising on building this AI assistant — Switch to{" "}
-                        <span className="text-accent-blue">jump</span> to reach any
-                        section now.
                       </div>
                     </div>
                   )}
@@ -301,7 +340,7 @@ export default function CommandPalette({
                       }}
                     >
                       <div
-                        className="max-w-[80%] px-[13px] py-[9px] text-[13px] leading-[1.45]"
+                        className="max-w-[80%] px-[13px] py-[9px] text-[15px] leading-[1.45] sm:text-[13px]"
                         style={
                           m.role === "user"
                             ? { background: accent, color: "var(--c-on-accent)" }
@@ -321,7 +360,7 @@ export default function CommandPalette({
                     </motion.div>
                   ))}
                   {sending && (
-                    <div className="self-start font-mono text-[12px] text-accent-teal">
+                    <div role="status" className="self-start font-mono text-[12px] text-accent-teal">
                       assistant is thinking
                       <span className="animate-blink">…</span>
                     </div>
@@ -329,7 +368,11 @@ export default function CommandPalette({
                 </div>
                 <div className="flex flex-none items-end gap-[9px] border-t border-line bg-code px-[14px] py-3">
                   <textarea
-                    ref={askRef}
+                    ref={(el) => {
+                      fieldRef.current = el;
+                    }}
+                    aria-label="Your question"
+                    maxLength={2000}
                     rows={1}
                     value={askInput}
                     onChange={(e) => setAskInput(e.target.value)}
@@ -340,13 +383,14 @@ export default function CommandPalette({
                         sendAsk();
                       }
                     }}
-                    placeholder="ask about my experience, projects, stack…  (⇧↵ for new line)"
-                    className="max-h-[120px] flex-1 resize-none border border-line-mid bg-card px-3 py-[10px] text-[13px] leading-[1.45] text-ink [field-sizing:content]"
+                    placeholder="ask about my experience, projects, stack…"
+                    className="max-h-[120px] flex-1 resize-none border border-line-mid bg-card px-3 py-[10px] text-[16px] leading-[1.45] text-ink [field-sizing:content] placeholder:text-ink-low sm:text-[13px]"
                   />
                   <motion.button
-                    onClick={sendAsk}
+                    onClick={() => sendAsk()}
+                    disabled={sending || !askInput.trim()}
                     whileTap={{ scale: 0.96 }}
-                    className="flex items-center whitespace-nowrap font-mono text-[12.5px] font-bold"
+                    className="flex min-h-[44px] items-center disabled:opacity-60 sm:min-h-0 whitespace-nowrap font-mono text-[12.5px] font-bold"
                     style={{
                       background: accent,
                       color: "var(--c-on-accent)",

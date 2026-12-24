@@ -1,6 +1,7 @@
+/** One project's stable id. Derived from its place in PROJECTS (lib/data.ts). */
+export type ProjectId = `p${number}`;
+
 export type SectionId =
-  | "graph"
-  | "identity"
   | "about"
   | "experience"
   | "skills"
@@ -8,48 +9,22 @@ export type SectionId =
   | "certificates"
   | "contact"
   | "gallery"
-  | "p1"
-  | "p2"
-  | "p3"
-  | "p4"
-  | "p5"
-  | "p6";
+  | ProjectId;
 
 export type NodeKind = "SOURCE" | "STAGING" | "MART" | "OUTPUT";
 
 export type AccentKey = "blue" | "teal" | "amber" | "green" | "violet";
 
-export interface DagNode {
-  id: SectionId;
-  kind: NodeKind;
-  label: string;
-  sub: string;
-  body: string;
-  accent: AccentKey;
-  /** layout: 0=sources 1=staging 2=marts 3=output */
-  col: 0 | 1 | 2 | 3;
-  /** vertical order within the column */
-  row: number;
-}
-
-export interface DagEdge {
-  from: SectionId;
-  to: SectionId;
-}
-
-/** A node in the file-explorer tree. A folder has `children`; a leaf opens
- *  either a section (`id`) or a modal (`modal`). `resume` is the download row. */
+/** A node in the file-explorer tree. A folder has `children`; a leaf opens a
+ *  dialog (`modal`). `resume` is the download row. */
 export interface TreeNode {
   label: string;
   key: string;
-  id?: SectionId;
   modal?: ModalId;
   dot?: AccentKey;
   resume?: boolean;
   /** present ⇒ this row is a collapsible folder */
   children?: TreeNode[];
-  /** start collapsed on first paint */
-  collapsed?: boolean;
 }
 
 /** One row in the ⌘K jump list — carries a human title + where it goes. */
@@ -59,8 +34,7 @@ export interface JumpItem {
   hint: string;
   file: string;
   accent: AccentKey;
-  id?: SectionId;
-  modal?: ModalId;
+  modal: ModalId;
 }
 
 export interface JumpGroup {
@@ -77,11 +51,14 @@ export interface ExternalLink {
 
 export interface Experience {
   role: string;
+  /** employer of record */
   company: string;
+  /** who the work was delivered to, when that was not the employer */
+  client?: string;
+  /** file name shown in the explorer, breadcrumb and dialog */
+  file: string;
   span: string;
-  highlight: string;
   body: string;
-  metric: string;
   stack: string[];
   tenure: string;
   product: string;
@@ -92,10 +69,12 @@ export interface Experience {
 }
 
 export interface Project {
-  id: SectionId;
+  id: ProjectId;
   file: string;
   name: string;
   slug: string;
+  /** shown beside the name when the work is not public */
+  status?: string;
   problem: string;
   approach: string;
   outcome?: string;
@@ -118,6 +97,14 @@ export interface Education {
   detail: string;
   coursework?: string[];
   accent?: AccentKey;
+}
+
+export interface Certificate {
+  title: string;
+  issuer: string;
+  span: string;
+  /** public credential page; awards may not have one */
+  href?: string;
 }
 
 /* ── drill-down DAG ────────────────────────────────────────────────────── */
@@ -158,6 +145,10 @@ export type ModalId =
 export interface Photo {
   /** path under /public, e.g. /photography/01.jpg */
   src: string;
+  /** smaller WebP used in the grid */
+  thumb: string;
+  /** written description, for people who can't see the photo */
+  alt?: string;
   /** intrinsic display dimensions — drive masonry aspect ratio, no layout shift */
   width: number;
   height: number;

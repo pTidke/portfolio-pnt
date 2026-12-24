@@ -24,8 +24,8 @@ colors:
   ink-muted: "#9fb0c9"
   ink-faint: "#8a97ad"
   ink-ghost: "#7e8ba6"
-  ink-low: "#5d6b88"
-  ink-lower: "#4a5878"
+  ink-low: "#7c89a5"
+  ink-lower: "#7b88a4"
   # Accents — layer-coded semantics, vivid on dark
   lineage-blue: "#5b9dff"
   staging-teal: "#2dd4bf"
@@ -161,7 +161,7 @@ These four are not decoration; each names a dbt layer or exposure and is used on
 - **Field Black** (`base #06090f` / `#eef1f7`): the page behind the window, dusted with a faint radial dot-grid (`--c-grid`).
 - **Window / Panel / Chrome / Code / Card / Inset** (`#0a0f1c…#0c1626` / `#ffffff…#f0f4fa`): the layered editor surfaces — window shell, side panels, title chrome, code blocks, content cards, inset metric strips. They step in close lightness; the hierarchy is read by hairline, not by heavy contrast.
 - **Line ramp** (`line #1c2740`, `line-mid #243049`, `line-soft`, `line-code` / `#d3dbe8…`): hairline borders and dividers. `line-mid` is the interactive/stronger edge; `line-soft` the faintest section rule.
-- **Ink ramp** (`ink-bright #f1f5fb` → `ink-lower #4a5878` / `#0b1220` → `#a3adc0`): nine steps from headline ink to faint scaffolding. `ink`/`ink-soft`/`ink-dim` carry content; `ink-muted` carries secondary metadata (the AA floor on light); `ink-low`/`ink-lower` are decorative scaffolding only.
+- **Ink ramp** (`ink-bright #f1f5fb` → `ink-lower #7b88a4` / `#0b1220` → `#5e6983`): nine steps from headline ink to quiet scaffolding. `ink`/`ink-soft`/`ink-dim` carry content; `ink-muted` carries secondary metadata; `ink-low`/`ink-lower` carry labels and stamps. Every step clears 4.5:1 on every surface, because even the quietest ones carry words.
 
 ### Fixed Signals
 - **On-Accent** (`#04101f`): dark navy text sat on any vivid accent fill (buttons, active palette tabs). Theme-independent — it reads on the bright accent in both modes.
@@ -183,10 +183,11 @@ These four are not decoration; each names a dbt layer or exposure and is used on
 
 ### Hierarchy
 - **Display** (Plex 600, 40px / 34px in modals, line-height 1.05, letter-spacing −0.5px): the name on the identity/about model. One per surface.
-- **Headline** (Plex 600, 24px, 1.1): project and modal titles.
+- **Headline** (Plex 600, 24px, 1.2): the title under every `COMPILED` stamp, always an `h2`.
 - **Title** (Plex 600, 17px, 1.3): card headings — a role, a degree, a domain.
+- **Fields** (JetBrains/Plex 400, 16px on phones, 13px from 640px): text inputs. Phones zoom the page on anything smaller.
 - **Body** (Plex 400, 14.5–16px, ~1.6): prose, bios, case-study copy. Held to a `max-width` of ~640–660px (≈65–75ch).
-- **Label** (JetBrains 500, 9–11px, letter-spacing 1px–1.5px, often layer names): the mono metadata voice — `EXPLORER · portfolio`, `SOURCE` / `STAGING` / `MART`, `COMPILED · 1 row`, breadcrumbs, tags.
+- **Label** (JetBrains 500, 11px and never smaller, letter-spacing 1px–1.5px, often layer names): the mono metadata voice — `EXPLORER · portfolio`, `SOURCE` / `STAGING` / `MART`, `COMPILED · 1 row`, breadcrumbs, tags.
 - **Code** (JetBrains 400, 12.5px, 1.75): the SQL/YAML code blocks with per-token syntax color.
 
 ### Named Rules
@@ -232,14 +233,14 @@ Precise and restrained. Everything is sharp-cornered and hairline-bordered, quie
 
 ### Inputs / Fields
 - **Style:** `line-mid` hairline on `card` (or bare transparent in the palette), mono, `ink` text, sharp.
-- **Focus:** native outline suppressed; rely on the border + a blinking `accent-teal` caret block in the console/ask surfaces.
+- **Focus:** a 2px Lineage Blue ring on every control. The one exception is the jump filter, where the lit row above the field shows where you are.
 - **Placeholder:** `ink-low` — kept legible, never decorative-faint.
 
 ### Navigation
-- **Style:** a breadcrumb (`src.prajwal / lineage`) plus mono nav links; the active link gets an animated Lineage-Blue underline (`layoutId` shared-element). Default `ink-ghost` → active `ink`. Mobile collapses to a compact top bar with the palette trigger + theme toggle.
+- **Style:** a breadcrumb (`src.prajwal / lineage`) plus mono nav links; the active link gets an animated Lineage-Blue underline (`layoutId` shared-element). Default `ink-ghost` → active `ink`. Phones get a top bar that stays on screen (theme, `ask AI`, `menu`), with 44px targets. Every view and dialog has its own address (`#projects/ragnaroq`), kept in `lib/route.ts`.
 
 ### Signature: The Lineage DAG
-The centerpiece. `src.prajwal` (a SOURCE node) on the left; four layer-coded model nodes on the right; click to drill into a sub-view of children, click the parent to zoom back — all morphing via shared-layout spring motion. Nodes are `chrome`-filled, hairline-bordered, lifting to an accent border + `node-hover` fill + colored glow ring on hover. **Edges carry the signature motion:** a faint structural dashed line is always drawn, and a two-layer pulse (blurred glow halo + crisp core, Lineage Blue) travels each edge source→target, linearly and continuously — data flowing through the lineage. `pathLength`-normalized so every edge pulses at uniform speed; gated by `prefers-reduced-motion` (reduced users get the static line).
+The centerpiece. `src.prajwal` (a SOURCE node) on the left; three layer-coded model nodes on the right; click to drill into a sub-view of children, click the parent to zoom back — all morphing via shared-layout spring motion. Nodes are `chrome`-filled, hairline-bordered, lifting to an accent border + `node-hover` fill + colored glow ring on hover. **Edges carry the signature motion:** a faint structural dashed line is always drawn, and a two-layer pulse (blurred glow halo + crisp core, Lineage Blue) travels each edge source→target, linearly and continuously — data flowing through the lineage. `pathLength`-normalized so every edge pulses at uniform speed; gated by `prefers-reduced-motion` (reduced users get the static line).
 
 ### Signature: The Compile Block
 Each section opens with a `models / x.sql · layer` path line, a syntax-highlighted SQL/YAML code block, and a `COMPILED · N rows` stamp — then the rendered content. This source→compile→fact unit is the spine of the whole site.

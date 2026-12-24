@@ -38,11 +38,11 @@ export default function ThemeToggle({ compact }: { compact?: boolean }) {
   return (
     <button
       onClick={toggle}
-      aria-label={`switch to ${label === "light" ? "dark" : "light"} theme`}
+      aria-label={`${label} theme, switch to ${label === "light" ? "dark" : "light"}`}
       title={`theme: ${label}`}
       className={
         "flex items-center gap-[6px] border border-line-mid font-mono text-ink-muted transition-colors hover:text-ink " +
-        (compact ? "px-[9px] py-[5px] text-[11px]" : "px-[10px] py-[5px] text-[11px]")
+        (compact ? "h-11 w-11 flex-none justify-center text-[15px]" : "px-[10px] py-[5px] text-[11px]")
       }
     >
       <motion.span

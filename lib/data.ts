@@ -1,13 +1,11 @@
 import type {
-  DagNode,
-  DagEdge,
   Experience,
   Project,
   SkillDomain,
   Education,
+  Certificate,
   TreeNode,
   JumpGroup,
-  SectionId,
   AccentKey,
   Photo,
 } from "./types";
@@ -21,20 +19,20 @@ import { GENERATED_PHOTOS } from "./photos.generated";
 /** Résumé file in /public — served at site root, downloadable everywhere. */
 export const RESUME_URL = "/Prajwal_Tidke_Resume_DE.pdf";
 
+/** Public address of the site. Used for the canonical link, share image and sitemap. */
+export const SITE_URL = "https://www.prajwaltidke.me";
+
 export const profile = {
-  handle: "prajwal.tidke",
   name: "Prajwal Tidke",
   title: "Data Engineer & AI Engineer",
   focus: "Databricks · AI/ML · RAG · AWS/Azure",
   location: "Sunnyvale, CA",
-  tenure: "5+ yrs building",
   openToWork: true,
   statusOpen: "Open to data / AI engineering roles",
   statusClosed: "Currently heads-down",
-  email: "mailto:ptidke9@gmail.com",
+  email: "ptidke9@gmail.com",
   github: "github.com/pTidke",
   linkedin: "linkedin.com/in/ptidke9",
-  tags: ["Lakehouse", "Streaming", "RAG", "LLM Apps"],
 };
 
 /* ── README / about.md card content ────────────────────────────────────── */
@@ -43,14 +41,14 @@ export const readme = {
   tagline:
     "I build the ingestion, transformation, and retrieval layers that production AI runs on.",
   summary: [
-    "Data/AI Engineer with 5+ years building high-scale batch and streaming pipelines — multi-terabyte daily volumes across finance, manufacturing, and healthcare. I optimize lakehouse architectures on AWS, Databricks, and Snowflake.",
-    "Currently a Graduate AI Data Engineer at SDSU's LINC Lab, building the ingestion, retrieval, and evaluation layers behind KALM — a clinical mental-health companion. Recent work centers on production data pipelines for RAG and LLM-powered applications.",
+    "Data/AI Engineer with 5+ years building high-scale batch and streaming pipelines — multi-terabyte daily volumes across manufacturing, finance, and healthcare. I optimize lakehouse architectures on AWS, Databricks, and Snowflake.",
+    "At SDSU's LINC Lab I built the ingestion, retrieval, and evaluation layers behind KALM (MyTrailer), a clinical mental-health companion. Now I maintain RAGnaroq, an open-source package that turns documents into checked, cited chunks for retrieval, and I'm building Allyvation, a research platform for Indian equities.",
   ],
   glance: [
     ["role", "Data Engineer & AI Engineer"],
     ["focus", "Databricks · AI/ML · RAG · AWS/Azure"],
     ["based", "Sunnyvale, CA"],
-    // ["studying", "MS Big Data Analytics, SDSU (4.0)"],
+    ["now", "RAGnaroq · Allyvation"],
     ["status", "open to data / AI engineering roles"],
   ] as [string, string][],
   stack: [
@@ -59,10 +57,9 @@ export const readme = {
     "Azure OpenAI", "LangChain", "ChromaDB", "RAG",
   ],
   links: [
-    { icon: "✉", label: "ptidke9@gmail.com", href: "mailto:ptidke9@gmail.com" },
-    { icon: "in", label: "· linkedin", href: `https://${"linkedin.com/in/ptidke9"}` },
-    { icon: "gh", label: "· github", href: `https://${"github.com/pTidke"}` },
-    { icon: "↗", label: "portfolio", href: "#" },
+    { icon: "@", label: profile.email, href: `mailto:${profile.email}` },
+    { icon: "in", label: "linkedin", href: `https://${profile.linkedin}` },
+    { icon: "gh", label: "github", href: `https://${profile.github}` },
   ],
 };
 
@@ -77,103 +74,17 @@ export const accentColor: Record<AccentKey, string> = {
 /** macOS window traffic-lights — universal signal, never themed. */
 export const WINDOW_LIGHTS = ["#ff5f57", "#febc2e", "#28c840"] as const;
 
-/* ── DAG NODES ─────────────────────────────────────────────────────────── */
-export const NODES: DagNode[] = [
-  // sources
-  { id: "identity", kind: "SOURCE", label: "src.identity", sub: "name · title · status", body: "Who I am — role, focus, and current availability.", accent: "blue", col: 0, row: 0 },
-  { id: "about", kind: "SOURCE", label: "src.about", sub: "summary · principles", body: "What I build and what I optimize for.", accent: "blue", col: 0, row: 1 },
-  { id: "education", kind: "SOURCE", label: "src.education", sub: "SDSU · 4.0", body: "Where the fundamentals were forged.", accent: "blue", col: 0, row: 2 },
-  // staging
-  { id: "experience", kind: "STAGING", label: "stg.experience", sub: "4 roles", body: "Five years across finance, enterprise & research.", accent: "teal", col: 1, row: 0 },
-  { id: "skills", kind: "STAGING", label: "stg.skills", sub: "6 domains · 35+ tools", body: "The full data + AI toolchain.", accent: "teal", col: 1, row: 1 },
-  // marts (6 projects)
-  { id: "p1", kind: "MART", label: "mart.risk_pulse", sub: "real-time risk", body: "Real-time Kafka risk pipeline with a RAG query layer.", accent: "amber", col: 2, row: 0 },
-  { id: "p2", kind: "MART", label: "mart.ai_supremacy", sub: "country AI scoring", body: "7-dimension AI scoring across 195 countries.", accent: "amber", col: 2, row: 1 },
-  { id: "p3", kind: "MART", label: "mart.trafficsens", sub: "accident prediction", body: "ML + geospatial severity and hotspot detection.", accent: "amber", col: 2, row: 2 },
-  { id: "p4", kind: "MART", label: "mart.allabouttax", sub: "AI tax advisory", body: "Stateful AI assistant with streaming + RBAC.", accent: "amber", col: 2, row: 3 },
-  { id: "p5", kind: "MART", label: "mart.wildfire", sub: "fire-risk ML", body: "Geospatial XGBoost forest-fire risk assessment.", accent: "amber", col: 2, row: 4 },
-  { id: "p6", kind: "MART", label: "mart.medivu", sub: "healthcare analytics", body: "Modeled spatial access to care across 1,389 ZCTAs using a full Python pipeline.", accent: "amber", col: 2, row: 5 },
-  // output
-  { id: "contact", kind: "OUTPUT", label: "mart.contact", sub: "links · resume", body: "How to reach me + the resume download.", accent: "green", col: 3, row: 0 },
-  { id: "gallery", kind: "OUTPUT", label: "exp.gallery", sub: "photography", body: "Frames from off the clock.", accent: "violet", col: 3, row: 1 },
-];
-
-/* Build provenance — derived from the real model count so the console never lies. */
-export const BUILD = { pass: NODES.length, warn: 0, error: 0 };
-
-export const EDGES: DagEdge[] = [
-  { from: "identity", to: "experience" },
-  { from: "identity", to: "skills" },
-  { from: "about", to: "experience" },
-  { from: "about", to: "skills" },
-  { from: "education", to: "skills" },
-  { from: "experience", to: "p1" },
-  { from: "experience", to: "p2" },
-  { from: "skills", to: "p1" },
-  { from: "skills", to: "p3" },
-  { from: "skills", to: "p4" },
-  { from: "skills", to: "p5" },
-  { from: "skills", to: "p6" },
-  { from: "p1", to: "contact" },
-  { from: "skills", to: "contact" },
-  { from: "about", to: "gallery" },
-];
-
-/* ── FILE → labels ─────────────────────────────────────────────────────── */
-export const FILE: Record<SectionId, string> = {
-  graph: "Graph",
-  identity: "identity.sql",
-  about: "about.md",
-  experience: "experience.sql",
-  skills: "skills.yml",
-  education: "education.sql",
-  certificates: "certificates.sql",
-  contact: "contact.md",
-  gallery: "gallery.parquet",
-  p1: "risk_pulse.sql",
-  p2: "ai_supremacy_index.sql",
-  p3: "trafficsens.sql",
-  p4: "allabouttax.sql",
-  p5: "wildfire.sql",
-  p6: "medivu.sql",
-};
-
-export const DOT_COLOR: Record<SectionId, AccentKey> = {
-  graph: "blue",
-  identity: "blue",
-  about: "blue",
-  education: "blue",
-  certificates: "amber",
-  experience: "teal",
-  skills: "teal",
-  p1: "amber", p2: "amber", p3: "amber", p4: "amber", p5: "amber", p6: "amber",
-  contact: "green",
-  gallery: "violet",
-};
-
-/* ── ABOUT ─────────────────────────────────────────────────────────────── */
-export const about = {
-  bio: readme.tagline,
-  optimizesFor: [
-    { key: "freshness_sla ↑", desc: "minute-level pipelines, 99.9% SLA" },
-    { key: "compute_cost ↓", desc: "Z-ordering, predicate pushdown" },
-    { key: "answer_faithfulness", desc: "RAGAS-gated retrieval quality" },
-    { key: "data_contracts", desc: "schema drift fails the build" },
-  ],
-};
-
 /* ── EXPERIENCE ────────────────────────────────────────────────────────── */
 export const EXPERIENCE: Experience[] = [
   {
     role: "Graduate AI Data Engineer",
     company: "SDSU · LINC Lab",
+    file: "sdsu_linc_lab.sql",
     span: "Feb 2025 — May 2026",
-    highlight: "p95 latency −55%",
-    body: "Building the production data backbone behind KALM, a clinical mental-health companion. Owned an ingestion pipeline parsing 1.5K+ multi-format clinical documents into ChromaDB via Google LangExtract — removing 15 hrs/week of manual annotation. Built a metadata-tagged chunking + semantic-filtering retrieval layer over ChromaDB and Azure OpenAI (p95 3.8s → 1.7s), and a RAGAS + LLM-as-judge eval harness gating answers at a 0.96 faithfulness threshold with HIPAA-aligned PII/PHI redaction. Designed KALM's 5-stage deterministic crisis-response state machine.",
-    metric: "0.96 faithfulness gate",
+    body: "Built the production data backbone behind KALM (MyTrailer), a clinical mental-health companion. Owned an ingestion pipeline parsing 1.5K+ multi-format clinical documents into ChromaDB via Google LangExtract — removing 15 hrs/week of manual annotation. Built a metadata-tagged chunking + semantic-filtering retrieval layer over ChromaDB and Azure OpenAI (p95 3.8s → 1.7s), and a RAGAS + LLM-as-judge eval harness gating answers at a 0.96 faithfulness threshold with HIPAA-aligned PII/PHI redaction. Designed the 5-stage deterministic crisis-response state machine, and ran a multi-run ablation study to choose the peer-knowledge configuration that shipped.",
     stack: ["Python", "Azure OpenAI", "ChromaDB", "LangExtract", "RAGAS", "FastAPI"],
     tenure: "1 yr 4 mo",
-    product: "KALM",
+    product: "KALM (MyTrailer)",
     domain: "clinical AI / healthcare",
     columns: [
       { label: "documents_ingested", value: "1.5K+ (via LangExtract)" },
@@ -183,16 +94,16 @@ export const EXPERIENCE: Experience[] = [
       { label: "crisis_routing", value: "5-stage deterministic state machine" },
       { label: "compliance", value: "HIPAA-aligned PII/PHI" },
     ],
-    link: { label: "Visit KALM", href: "https://kalm-omega.vercel.app/", kind: "live" },
+    link: { label: "Visit KALM (MyTrailer)", href: "https://kalm-omega.vercel.app/", kind: "live" },
   },
   {
     role: "Senior Data Engineer",
-    company: "CPP Investments",
+    company: "TresVista",
+    client: "CPP Investments",
+    file: "tresvista_cpp.sql",
     span: "Oct 2023 — Aug 2024",
-    highlight: "−$42K/yr compute · 1.2 TB/day",
-    body: "Designed ELT pipelines on a Databricks Medallion architecture orchestrating portfolio analytics for a $550B+ AUM fund-of-funds client (+30% reliability). Architected an event-driven AWS SQS/SNS → S3 ingestion system processing 1.2 TB/day, and tuned high-cardinality tables with Delta Lake Z-Ordering — cutting compute $42K/year and median query latency 38%. Integrated 7 market & alt-data feeds via a custom API connector with PyTest data-contract CI gates (45% less manual analysis, 100% SLA). Best Mentor Award.",
-    metric: "$550B+ AUM",
-    stack: ["Databricks", "PySpark", "Delta Lake", "AWS", "dbt"],
+    body: "Designed ELT pipelines on a Databricks Medallion architecture orchestrating portfolio analytics for a $550B+ AUM fund-of-funds client (+30% reliability). Architected an event-driven AWS SQS/SNS → S3 ingestion system processing 1.2 TB/day, orchestrated with Airflow on AWS MWAA, and tuned high-cardinality tables with Delta Lake Z-Ordering — cutting compute $42K/year and median query latency 38%. Integrated 7 market & alt-data feeds via a custom API connector with PyTest data-contract CI gates (45% less manual analysis, 100% SLA). Mentored a team of 4 data analysts and received the Best Mentor Award.",
+    stack: ["Databricks", "PySpark", "Delta Lake", "AWS", "Airflow", "PyTest"],
     tenure: "11 mo",
     product: "Portfolio Analytics",
     domain: "finance / data engineering",
@@ -203,16 +114,17 @@ export const EXPERIENCE: Experience[] = [
       { label: "query_latency", value: "38% faster" },
       { label: "manual_analysis", value: "-45% (at 100% SLA)" },
       { label: "data_feeds", value: "7 integrated" },
-    ]
+      { label: "mentoring", value: "4 data analysts · Best Mentor Award" },
+    ],
   },
   {
     role: "Senior Data Engineer",
-    company: "Carrier Global",
+    company: "LTIMindtree",
+    client: "Carrier Global",
+    file: "ltimindtree_sr_de.sql",
     span: "Jul 2021 — Oct 2023",
-    highlight: "$650K/yr saved · 99.9% SLA",
     body: "Directed technical planning, code reviews, and Agile delivery across 5+ enterprise clients. Led the migration of legacy infrastructure to AWS Glue and Snowflake with SCD Type 2 history tracking — securing $650K/year in operating savings and lifting data-freshness SLAs to 99.9%. Built curated reporting datasets feeding Power BI (NA) and AWS QuickSight (EU) across SQL Server, Oracle, and Snowflake, standardizing the metrics consumed by C-suite across both regions.",
-    metric: "legacy → Glue + Snowflake",
-    stack: ["AWS Glue", "Snowflake", "Airflow", "Power BI"],
+    stack: ["AWS Glue", "Snowflake", "Airflow", "Power BI", "QuickSight"],
     tenure: "2 yrs 4 mo",
     product: "Enterprise Data Infrastructure",
     domain: "enterprise / data engineering",
@@ -222,15 +134,15 @@ export const EXPERIENCE: Experience[] = [
       { label: "data_freshness", value: "99.9% SLA" },
       { label: "migration", value: "legacy to AWS Glue/Snowflake" },
       { label: "reporting", value: "Power BI (NA) & QuickSight (EU)" },
-    ]
+    ],
   },
   {
     role: "Data Engineer",
-    company: "Carrier Global",
+    company: "LTIMindtree",
+    client: "Carrier Global",
+    file: "ltimindtree_de.sql",
     span: "Jul 2020 — Jul 2021",
-    highlight: "regulatory reporting −80%",
     body: "Overhauled legacy batch ETL, tuning Spark and Snowflake via predicate pushdown and indexing strategies to accelerate monthly regulatory reporting timelines by 80%. Built a schema-validation framework across 7+ downstream reporting pipelines, catching schema drift and cutting production data errors by 63%.",
-    metric: "errors −63%",
     stack: ["Spark", "Snowflake", "Python", "SQL"],
     tenure: "1 yr 1 mo",
     product: "Reporting Pipelines",
@@ -240,18 +152,22 @@ export const EXPERIENCE: Experience[] = [
       { label: "production_errors", value: "-63%" },
       { label: "pipelines_validated", value: "7+ downstream" },
       { label: "tuning_strategies", value: "predicate pushdown & indexing" },
-    ]
+    ],
   },
 ];
 
+/** Employer of record, with the client the work was delivered to. */
+export const employer = (e: Experience) =>
+  e.client ? `${e.company} · client: ${e.client}` : e.company;
+
 /* ── SKILLS (6 domains) ────────────────────────────────────────────────── */
 export const SKILLS: SkillDomain[] = [
-  { name: "languages", tools: ["Python", "PySpark", "Scala", "SQL", "Java", "Pandas", "Bash", "TypeScript"], color: accentColor.blue, accent: "blue" },
-  { name: "orchestration", tools: ["Airflow", "Spark", "Kafka", "Flink", "AWS Kinesis", "Faust", "dbt", "AWS Glue"], color: accentColor.amber, accent: "amber" },
-  { name: "lakehouse & storage", tools: ["Databricks", "Snowflake", "Delta Lake", "Apache Iceberg", "S3", "DuckDB", "PostgreSQL", "MinIO"], color: accentColor.teal, accent: "teal" },
-  { name: "cloud & devops", tools: ["AWS", "Azure", "Docker", "Kubernetes", "Terraform", "CI/CD", "PyTest", "Git"], color: accentColor.green, accent: "green" },
-  { name: "modeling & quality", tools: ["Medallion", "Dimensional Modeling", "SCD Type 2", "Data Contracts", "Great Expectations", "Data Quality"], color: accentColor.blue, accent: "blue" },
-  { name: "ai systems", tools: ["RAG", "LangChain", "Azure OpenAI", "ChromaDB", "RAGAS", "FastAPI", "XGBoost", "Scikit-Learn"], color: accentColor.teal, accent: "teal" },
+  { name: "languages", tools: ["Python", "PySpark", "SQL", "Scala", "Java", "Pandas", "Bash", "TypeScript"], color: accentColor.blue, accent: "blue" },
+  { name: "orchestration", tools: ["Airflow", "Spark", "Kafka", "Flink", "Faust", "dbt", "AWS Glue", "Hive", "Hadoop"], color: accentColor.amber, accent: "amber" },
+  { name: "lakehouse & storage", tools: ["Databricks", "Snowflake", "BigQuery", "Delta Lake", "Apache Iceberg", "DuckDB", "PostgreSQL", "MinIO"], color: accentColor.teal, accent: "teal" },
+  { name: "cloud & devops", tools: ["AWS", "Azure", "GCP", "Docker", "Kubernetes", "Terraform", "GitHub Actions", "CloudWatch", "Grafana"], color: accentColor.green, accent: "green" },
+  { name: "modeling & quality", tools: ["Medallion", "Dimensional Modeling", "SCD Type 1 & 2", "Data Contracts", "Data Quality", "PyTest", "Power BI", "QuickSight"], color: accentColor.blue, accent: "blue" },
+  { name: "ai systems", tools: ["RAG", "LangChain", "Azure OpenAI", "ChromaDB", "RAGAS", "LLM-as-a-Judge", "MCP", "Claude Code", "FastAPI", "SageMaker", "Weights & Biases"], color: accentColor.teal, accent: "teal" },
 ];
 
 export const TOOL_COLORS: Record<string, string> = {};
@@ -261,10 +177,69 @@ SKILLS.forEach((domain) => {
   });
 });
 
-/* ── PROJECTS (6) ──────────────────────────────────────────────────────── */
+/* ── PROJECTS — listed in the order they should be read ────────────────── */
 export const PROJECTS: Project[] = [
   {
-    id: "p1", file: "risk_pulse.sql", name: "Risk Pulse", slug: "risk_pulse",
+    id: "p1", file: "ragnaroq.sql", name: "RAGnaroq", slug: "ragnaroq",
+    problem: "Documents lose their order, and sometimes their numbers, on the way into a RAG index. OCR can misread a date and still report high confidence.",
+    approach: "An open-source Python package that turns a folder of PDF, Office, web, and data files into cited chunks. Fixed rules mark every line accepted, flagged, or blocked, and a PDF line is accepted only when an independent OCR reading agrees on every number and negation. It adds keyword, vector, and hybrid search and a read-only MCP server. The core runs offline and uses no language model.",
+    outcome: "On 3,712 lines from held-out synthetic IRS scans, adding a third reader cut the lines a person had to check from 1,072 to 632. None of the 440 lines it settled was wrong on a number, date, or negation.",
+    metrics: [
+      { label: "lines to check by hand", value: "1,072 → 632", accent: true },
+      { label: "chunking strategies", value: "8" },
+      { label: "license", value: "Apache 2.0" },
+    ],
+    stack: ["Python", "Tesseract OCR", "BM25", "Vector Search", "MCP", "Pydantic"],
+    links: [
+      { label: "PyPI", href: "https://pypi.org/project/ragnaroq/", kind: "live" },
+      { label: "repo", href: "https://github.com/pTidke/ragnaroq", kind: "repo" },
+    ],
+  },
+  {
+    id: "p2", file: "allyvation.sql", name: "Allyvation", slug: "allyvation",
+    status: "private · pre-launch",
+    problem: "Research on Indian equities is only as good as the exchange file behind it. One bad price quietly breaks every signal built on top.",
+    approach: "An end-of-day research platform with a screener, company charts, and plain-language explanations. Python pipelines validate NSE and BSE files and stop on bad data instead of publishing it. Airflow 3 runs them on a Terraform-built server, with prices in Neon Postgres and Parquet history in Cloudflare R2. The result is a static Next.js site where every page shows the trading date behind its numbers.",
+    metrics: [
+      { label: "listings covered", value: "4,974", accent: true },
+      { label: "technical indicators", value: "87" },
+      { label: "nightly run to live site", value: "72 min" },
+    ],
+    stack: ["Python", "Airflow", "PostgreSQL", "Parquet", "Cloudflare", "Terraform", "Next.js"],
+  },
+  {
+    id: "p3", file: "all_about_tax.sql", name: "All About Tax", slug: "all_about_tax",
+    problem: "General chatbots answer tax questions from memory, with no source and no date. A wrong answer is worse than no answer.",
+    approach: "An assistant for Indian income tax that answers only from reviewed official sources and cites the passage it used. When nothing in the library supports an answer, it says so without calling the model. The server checks every citation, and documents pass a human review before they can be cited, with RAGnaroq reading the scans.",
+    metrics: [
+      { label: "answers", value: "evidence only", accent: true },
+      { label: "citations", value: "server-checked" },
+      { label: "retrieval", value: "Postgres FTS" },
+    ],
+    stack: ["Next.js", "React", "Azure OpenAI", "PostgreSQL", "Prisma", "GitHub Actions"],
+    links: [
+      { label: "live site", href: "https://allabouttax.vercel.app/", kind: "live" },
+      { label: "repo", href: "https://github.com/pTidke/nextjs-allabouttax", kind: "repo" },
+    ],
+  },
+  {
+    id: "p4", file: "medi_vu.sql", name: "Medi-Vu", slug: "medi_vu",
+    problem: "Rankings of healthcare access often rest on weights nobody can justify. The question was whether a defensible statewide index could be built and shown to hold up.",
+    approach: "A Python pipeline scores all 1,389 California ZIP code areas on six indicators, using road drive times to care. Monte Carlo runs give each area a rank interval instead of only a rank, and the map hatches the areas that can't be placed with confidence.",
+    outcome: "The choice of weights barely matters: every scheme agrees at a rank correlation of 0.94 to 0.97. Population does. Areas under 6,000 residents land in the worst tenth about 31% of the time, against 1.6% for larger ones, and a typical rank could move by about 300 places.",
+    metrics: [
+      { label: "ZIP code areas", value: "1,389", accent: true },
+      { label: "reliably worst tenth", value: "85" },
+      { label: "agreement across weights", value: "0.94–0.97" },
+    ],
+    stack: ["Python", "Pandera", "GeoPandas", "MapLibre", "PMTiles", "Next.js"],
+    links: [
+      { label: "live site", href: "https://medi-vu-deep.vercel.app/", kind: "live" },
+      { label: "repo", href: "https://github.com/pTidke/medi-vu-deep", kind: "repo" },
+    ],
+  },
+  {
+    id: "p5", file: "risk_pulse.sql", name: "Risk Pulse", slug: "risk_pulse",
     problem: "Portfolio risk signals arrive too slowly and too far from the data to act on in real time.",
     approach: "A real-time Kafka pipeline computing 5-min VWAP, volatility, and drawdown alerts into a date-partitioned Parquet lake on embedded DuckDB — with dbt marts under enforced data contracts, an Iceberg/MinIO snapshot benchmarked against Parquet, and a RAG layer for natural-language risk queries.",
     metrics: [
@@ -278,78 +253,30 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    id: "p2", file: "ai_supremacy_index.sql", name: "AI Supremacy Index", slug: "ai_supremacy_index",
-    problem: "There was no composite, comparable measure of national AI resilience.",
-    approach: "A 7-dimension AI resilience score built from 31 heterogeneous sources across 195 countries, with log transforms, coverage-weighted aggregation, and a Three.js globe.",
+    id: "p6", file: "iconnect_calls.sql", name: "I-CONNECT Calls", slug: "iconnect_calls",
+    status: "private · pre-pilot",
+    problem: "Volunteers want to video chat with older adults who may have hearing loss, low vision, memory issues, or tremors. Ordinary meeting apps ask too much of them.",
+    approach: "A calling app for a nonprofit, built with a collaborator. Older adults join from one link with no account, see three large controls, and can follow live captions. Volunteers get a Mac and Windows app with scheduling, shared documents, and call notes drafted from a one-minute voice memo. Row-level security limits each volunteer to their own calls.",
     metrics: [
-      { label: "countries", value: "195", accent: true },
-      { label: "rows ingested", value: "~53.7k" },
-      { label: "sources", value: "31 → 8" },
+      { label: "account needed to join", value: "none", accent: true },
+      { label: "controls in a call", value: "3" },
+      { label: "desktop", value: "Mac + Windows" },
     ],
-    stack: ["Python", "Pandas", "Next.js", "Three.js", "Ant Design", "Nivo"],
-    links: [
-      { label: "frontend", href: "https://github.com/pTidke/ai-supremacy-index", kind: "repo" },
-      { label: "backend", href: "https://github.com/pTidke/aisi-data-processing", kind: "repo" },
-    ],
+    stack: ["TypeScript", "React", "Electron", "Supabase", "Daily", "Claude API"],
   },
   {
-    id: "p3", file: "trafficsens.sql", name: "TrafficSensAI", slug: "trafficsens_ai",
+    id: "p7", file: "trafficsens_ai.sql", name: "TrafficSensAI", slug: "trafficsens_ai",
     problem: "Accident severity and persistent hotspots are hard to predict from raw geospatial data.",
-    approach: "A full-stack ML + geospatial platform: DBSCAN spatial clustering for hotspot corridors and a Random Forest severity classifier served over a Flask REST API.",
+    approach: "A team project I led: DBSCAN clustering finds the hotspot corridors, and a Random Forest classifier predicts severity, served over a Flask REST API.",
     metrics: [
-      { label: "clustering", value: "DBSCAN", accent: true },
+      { label: "incidents", value: "487K", accent: true },
+      { label: "weighted F1", value: "86.3%" },
       { label: "classifier", value: "Random Forest" },
-      { label: "serving", value: "Flask API" },
     ],
     stack: ["Python", "Scikit-Learn", "DBSCAN", "Random Forest", "Flask", "ArcGIS"],
     links: [
       { label: "live demo", href: "https://trafficsensai.onrender.com/", kind: "live" },
       { label: "repo", href: "https://github.com/pTidke/TrafficSensAI", kind: "repo" },
-    ],
-  },
-  {
-    id: "p4", file: "allabouttax.sql", name: "AllAboutTax", slug: "allabouttax",
-    problem: "Tax guidance is generic and stateless — nothing remembers a user's situation across a conversation.",
-    approach: "A full-stack AI tax assistant with persistent conversation memory, real-time streaming, and role-based access control over a headless CMS.",
-    metrics: [
-      { label: "AI memory", value: "threadId → user", accent: true },
-      { label: "streaming", value: "Vercel AI SDK" },
-      { label: "CMS", value: "Sanity + ISR" },
-    ],
-    stack: ["Next.js 15", "React 19", "OpenAI Assistants", "PostgreSQL", "Prisma", "Sanity"],
-    links: [
-      { label: "live site", href: "https://www.allabouttax.in/", kind: "live" },
-      { label: "repo", href: "https://github.com/pTidke/nextjs-allabouttax", kind: "repo" },
-    ],
-  },
-  {
-    id: "p5", file: "wildfire.sql", name: "Wildfire Risk", slug: "wildfire_risk",
-    problem: "Forest-fire risk needs to be surfaced before ignition, not after.",
-    approach: "Geospatial ML on satellite and meteorological data, modeling high-risk zones with XGBoost.",
-    metrics: [
-      { label: "F1 score", value: "~71.67%", accent: true },
-      { label: "model", value: "XGBoost" },
-      { label: "data", value: "satellite + met" },
-    ],
-    stack: ["Python", "XGBoost", "Geopandas", "Rasterio"],
-    links: [
-      { label: "repo", href: "https://github.com/pTidke/BDA602", kind: "repo" },
-    ],
-  },
-  {
-    id: "p6", file: "medivu.sql", name: "Medi-Vu", slug: "medi_vu",
-    problem: "Ranking healthcare access often relies on weights nobody can justify. The question was whether a defensible statewide index could be built and shown to hold up.",
-    approach: "A Python pipeline integrating 10+ public health and geographic sources across census tract, ZCTA, and county geographies, modeling spatial access to care and testing the result with Monte Carlo intervals and independent validators.",
-    outcome: "Cluster membership is not individual rank. The worst-ranked areas are almost all tiny, under 5,500 people, but hotspot analysis surfaces mid-ranked towns sitting inside badly served regions, which affects an order of magnitude more people. Small ZCTAs are 15.6x more likely to land in the worst decile, and it survives full uncertainty.",
-    metrics: [
-      { label: "areas", value: "1,389 ZCTAs", accent: true },
-      { label: "sources", value: "10+" },
-      { label: "validators", value: "2 independent" },
-    ],
-    stack: ["Python", "Pandera", "MapLibre", "Next.js", "Vercel", "GeoPandas", "PMTiles"],
-    links: [
-      { label: "site", href: "https://medi-vu-deep.vercel.app/", kind: "live" },
-      { label: "repo", href: "https://github.com/pTidke/medi-vu-deep", kind: "repo" },
     ],
   },
 ];
@@ -382,8 +309,14 @@ export const EDUCATION: Education[] = [
   },
 ];
 
-/* ── CERTIFICATES ──────────────────────────────────────────────────────── */
-export const CERTIFICATES = [
+/* ── CERTIFICATES + AWARDS ─────────────────────────────────────────────── */
+export const CERTIFICATES: Certificate[] = [
+  {
+    title: "Fabric Data Engineer Associate (DP-700)",
+    issuer: "Microsoft",
+    span: "Issued Dec 2026",
+    href: "https://learn.microsoft.com/en-us/users/prajwaltidke-0602/credentials/750796ae70535187",
+  },
   {
     title: "Azure Databricks Data Engineer Associate (DP-750)",
     issuer: "Microsoft",
@@ -462,15 +395,88 @@ export const CERTIFICATES = [
     span: "Issued Apr 2026",
     href: "https://credentials.databricks.com/9a15582e-f54c-4c89-aeaa-474004ca8227#acc.DrF7CIfl",
   },
+  {
+    title: "LTI GoMX Business Unit of the Year",
+    issuer: "LTIMindtree",
+    span: "Awarded 2022",
+  },
 ];
 
 /* ── PHOTOGRAPHY ───────────────────────────────────────────────────────────
    Off-the-clock frames. The list (paths, dimensions, EXIF) is generated by
    scripts/optimize-photos.mjs from originals in photo-src/ — re-run it after
-   adding photos. To add a human caption/location to any frame, key it by src
-   in PHOTO_META below; everything else is read straight from EXIF. */
-export const PHOTO_META: Record<string, { title?: string; location?: string }> = {
-  // "/photography/01.jpg": { title: "Golden hour", location: "Big Sur, CA" },
+   adding photos. PHOTO_META holds the written description of each frame (alt),
+   and optionally a title or location; everything else is read from EXIF. */
+export const PHOTO_META: Record<string, { title?: string; location?: string; alt: string }> = {
+  "/photography/02.jpg": { alt: "Palm trunks and rooftops in silhouette against a burning orange sunset over the ocean" },
+  "/photography/03.jpg": { alt: "House with a glowing window in silhouette under a pink and purple sky" },
+  "/photography/04.jpg": { alt: "Empty rocking chair on a shaded porch facing the sea" },
+  "/photography/05.jpg": { alt: "The Hollywood sign and its radio tower on a red hillside" },
+  "/photography/06.jpg": { alt: "Rear quarter of a silver Toyota Supra parked on the street" },
+  "/photography/07.jpg": { alt: "Rear of a green Ferrari with a Montana plate" },
+  "/photography/08.jpg": { alt: "Close-up of a Ferrari badge on dark bodywork" },
+  "/photography/09.jpg": { alt: "Black Rolls-Royce parked beside a row of parking meters" },
+  "/photography/10.jpg": { alt: "Headlight and curved bonnet of a dark sports car, seen from above" },
+  "/photography/12.jpg": { alt: "Flock of bright orange flamingos framed by purple flowers" },
+  "/photography/13.jpg": { alt: "Toucan with an orange beak among green leaves" },
+  "/photography/14.jpg": { alt: "Giant panda walking across rocks" },
+  "/photography/15.jpg": { alt: "Blue coastline with a headland beyond green shrubs" },
+  "/photography/16.jpg": { alt: "Tiger resting on a rock among bamboo" },
+  "/photography/17.jpg": { alt: "Wooden pier over calm surf at an orange sunset" },
+  "/photography/18.jpg": { alt: "Small sailboats on glittering turquoise water" },
+  "/photography/19.jpg": { alt: "Mission-style clock tower framed by a timber pergola" },
+  "/photography/20.jpg": { alt: "Black and white portrait of a classic Chevrolet at a car show" },
+  "/photography/21.jpg": { alt: "Paraglider in silhouette above a hazy sea" },
+  "/photography/22.jpg": { alt: "Aircraft wingtip seen through a cabin window" },
+  "/photography/23.jpg": { alt: "Close profile of a gull against blue water" },
+  "/photography/24.jpg": { alt: "Hazy pink sunset over a beach with mountains behind" },
+  "/photography/25.jpg": { alt: "Front wheel and side vents of a silver Corvette Stingray" },
+  "/photography/26.jpg": { alt: "Grille and round headlights of a vintage Rolls-Royce in the dark" },
+  "/photography/27.jpg": { alt: "United Airlines jet taxiing below a hillside of houses" },
+  "/photography/28.jpg": { alt: "Rolls-Royce badge above a California number plate" },
+  "/photography/29.jpg": { alt: "Domed statehouse at the end of a city street under a grey sky" },
+  "/photography/30.jpg": { alt: "Bright blue Dodge Challenger on a snowy drive" },
+  "/photography/31.jpg": { alt: "The Milky Way across a dark sky" },
+  "/photography/32.jpg": { alt: "Marina Bay Sands towers in Singapore from below" },
+  "/photography/33.jpg": { alt: "Indoor waterfall falling from a glass dome as a train passes" },
+  "/photography/34.jpg": { alt: "Sunlight through a curved lattice of glass and steel" },
+  "/photography/35.jpg": { alt: "Surfboard edge in the foreground of a sandy beach" },
+  "/photography/36.jpg": { alt: "Moonlit mountains and a tent under a deep blue sky" },
+  "/photography/37.jpg": { alt: "In-N-Out Burger sign on a cream building" },
+  "/photography/38.jpg": { alt: "Person sitting on a cliff edge above the ocean, a bird beside them" },
+  "/photography/39.jpg": { alt: "Cable car crossing blue sky between tall trees" },
+  "/photography/40.jpg": { alt: "Lone figure walking past a lit kiosk on a foggy night" },
+  "/photography/41.jpg": { alt: "Statue of a sailor kissing a nurse by the harbour" },
+  "/photography/42.jpg": { alt: "Photographer on a clifftop platform facing the sea" },
+  "/photography/43.jpg": { alt: "Ornate Chicago towers from street level in black and white" },
+  "/photography/44.jpg": { alt: "Glass skyscraper fading into fog" },
+  "/photography/45.jpg": { alt: "Stone church spire in front of a glass tower" },
+  "/photography/46.jpg": { alt: "The Chicago Theatre sign lit up at night" },
+  "/photography/47.jpg": { alt: "Stone campus gates at dusk with a view down the street" },
+  "/photography/48.jpg": { alt: "Brick house with white shutters in the snow" },
+  "/photography/49.jpg": { alt: "Snow-covered path beside a row of stone pillars" },
+  "/photography/50.jpg": { alt: "Red sandstone peak in evening light" },
+  "/photography/51.jpg": { alt: "Brown horse grazing in a green field below red cliffs" },
+  "/photography/52.jpg": { alt: "Front of a white BMW with small toy bears on the bonnet" },
+  "/photography/53.jpg": { alt: "Curving orange walls of a slot canyon" },
+  "/photography/54.jpg": { alt: "Lionfish against bright blue water" },
+  "/photography/55.jpg": { alt: "Shoreline where red desert meets blue water, from above" },
+  "/photography/56.jpg": { alt: "Meerkat sitting on a branch and looking at the camera" },
+  "/photography/57.jpg": { alt: "Coiled rattlesnake against a black background" },
+  "/photography/58.jpg": { alt: "Carved sandstone temple with five spires and a broad staircase" },
+  "/photography/59.jpg": { alt: "Ferris wheel behind a Coffee Bean and Tea Leaf sign" },
+  "/photography/60.jpg": { alt: "Street singer in a white suit performing on a pier" },
+  "/photography/61.jpg": { alt: "Yellow Ferrari parked outside a yellow building with striped awnings" },
+  "/photography/62.jpg": { alt: "Nose of a yellow Ferrari in low sunlight" },
+  "/photography/63.jpg": { alt: "Couple embracing beside a red tandem bicycle" },
+  "/photography/64.jpg": { alt: "Passenger jet passing between trees under a cloudy sky" },
+  "/photography/65.jpg": { alt: "Harbour full of moored boats from the air" },
+  "/photography/66.jpg": { alt: "Glass tower between Chicago high-rises under storm clouds" },
+  "/photography/67.jpg": { alt: "Pelican gliding over a misty shore in black and white" },
+  "/photography/68.jpg": { alt: "Surfer carrying a white board down to pale green waves" },
+  "/photography/69.jpg": { alt: "Two people sitting close together, looking out to sea" },
+  "/photography/70.jpg": { alt: "Waterfront hotels lit up at night with reflections in the bay" },
+  "/photography/71.jpg": { alt: "San Diego skyline at night reflected in the water" },
 };
 
 export const PHOTOS: Photo[] = GENERATED_PHOTOS.map((p) => ({
@@ -478,23 +484,19 @@ export const PHOTOS: Photo[] = GENERATED_PHOTOS.map((p) => ({
   ...PHOTO_META[p.src],
 }));
 
-/* ── AI ASSISTANT (UI only — backend stubbed for now) ──────────────────── */
+/* ── AI ASSISTANT — questions offered in an empty chat ─────────────────── */
 export const ASK_SUGGESTIONS = [
-  '"Tell me about his experience at CPP Investments"',
-  '"What are his technical skills?"',
-  '"How can I reach out to him?"',
+  "What did he build at CPP Investments?",
+  "What are his technical skills?",
+  "How can I reach him?",
 ];
 
 /* ── derived file slugs ────────────────────────────────────────────────── */
-const slug = (s: string) =>
-  s
+export const skillFile = (d: SkillDomain) =>
+  `${d.name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-
-const EXP_FILE = (i: number) =>
-  `${slug(EXPERIENCE[i].company.split("·")[0])}.sql`;
-const SKILL_FILE = (i: number) => `${slug(SKILLS[i].name)}.yml`;
+    .replace(/^_|_$/g, "")}.yml`;
 
 /* ── FILE EXPLORER TREE ────────────────────────────────────────────────────
    experience/ and skills/ are collapsible folders (like projects/), each
@@ -504,15 +506,15 @@ export const TREE: TreeNode[] = [
     key: "models",
     label: "models/",
     children: [
-      { key: "identity", label: "identity.sql", id: "identity", dot: "blue" },
-      { key: "about", label: "about.md", id: "about", dot: "blue" },
-      { key: "education", label: "education.sql", id: "education", dot: "blue" },
+      { key: "about", label: "about.md", modal: "about", dot: "blue" },
+      { key: "education", label: "education.sql", modal: "education", dot: "blue" },
+      { key: "certificates", label: "certificates.sql", modal: "certificates", dot: "amber" },
       {
         key: "f-experience",
         label: "experience/",
-        children: EXPERIENCE.map((_, i) => ({
+        children: EXPERIENCE.map((e, i) => ({
           key: `exp${i}`,
-          label: EXP_FILE(i),
+          label: e.file,
           modal: `exp:${i}` as const,
           dot: "teal" as const,
         })),
@@ -520,9 +522,9 @@ export const TREE: TreeNode[] = [
       {
         key: "f-skills",
         label: "skills/",
-        children: SKILLS.map((_, i) => ({
+        children: SKILLS.map((d, i) => ({
           key: `skill${i}`,
-          label: SKILL_FILE(i),
+          label: skillFile(d),
           modal: `skill:${i}` as const,
           dot: "teal" as const,
         })),
@@ -538,7 +540,7 @@ export const TREE: TreeNode[] = [
         })),
       },
       { key: "gallery", label: "gallery.parquet", modal: "gallery", dot: "violet" },
-      { key: "contact", label: "contact.md", id: "contact", dot: "green" },
+      { key: "contact", label: "contact.md", modal: "contact", dot: "green" },
     ],
   },
   { key: "resume", label: "resume.pdf", resume: true },
@@ -551,9 +553,9 @@ export const JUMP_GROUPS: JumpGroup[] = [
   {
     label: "About",
     items: [
-      { key: "identity", title: "Identity", hint: "name · role · status", file: "identity.sql", accent: "blue", id: "identity" },
-      { key: "about", title: "About", hint: "summary · what I optimize for", file: "about.md", accent: "blue", id: "about" },
-      { key: "education", title: "Education", hint: "MS Big Data Analytics · SDSU", file: "education.sql", accent: "blue", id: "education" },
+      { key: "about", title: "About", hint: "summary · stack · links", file: "about.md", accent: "blue", modal: "about" },
+      { key: "education", title: "Education", hint: "MS Big Data Analytics · SDSU", file: "education.sql", accent: "blue", modal: "education" },
+      { key: "certificates", title: "Certificates & awards", hint: `${CERTIFICATES.length} entries`, file: "certificates.sql", accent: "amber", modal: "certificates" },
       { key: "gallery", title: "Photography", hint: "off the clock · gallery", file: "gallery.parquet", accent: "violet", modal: "gallery" },
     ],
   },
@@ -561,9 +563,9 @@ export const JUMP_GROUPS: JumpGroup[] = [
     label: "Experience",
     items: EXPERIENCE.map((e, i) => ({
       key: `exp${i}`,
-      title: e.company,
+      title: employer(e),
       hint: e.role,
-      file: EXP_FILE(i),
+      file: e.file,
       accent: "teal" as const,
       modal: `exp:${i}` as const,
     })),
@@ -574,7 +576,7 @@ export const JUMP_GROUPS: JumpGroup[] = [
       key: `skill${i}`,
       title: s.name,
       hint: `${s.tools.length} tools`,
-      file: SKILL_FILE(i),
+      file: skillFile(s),
       accent: "teal" as const,
       modal: `skill:${i}` as const,
     })),
@@ -584,7 +586,7 @@ export const JUMP_GROUPS: JumpGroup[] = [
     items: PROJECTS.map((p, i) => ({
       key: p.id,
       title: p.name,
-      hint: p.slug,
+      hint: p.status ?? "case study",
       file: p.file,
       accent: "amber" as const,
       modal: `proj:${i}` as const,
@@ -593,9 +595,13 @@ export const JUMP_GROUPS: JumpGroup[] = [
   {
     label: "Contact",
     items: [
-      { key: "contact", title: "Contact", hint: "links · resume", file: "contact.md", accent: "green", id: "contact" },
+      { key: "contact", title: "Contact", hint: "email · links · résumé", file: "contact.md", accent: "green", modal: "contact" },
     ],
   },
 ];
 
-export const JUMP_ITEMS = JUMP_GROUPS.flatMap((g) => g.items);
+/* Build provenance — counted from the real models, so the console never lies. */
+const countModels = (nodes: TreeNode[]): number =>
+  nodes.reduce((n, t) => n + (t.children ? countModels(t.children) : t.resume ? 0 : 1), 0);
+
+export const BUILD = { pass: countModels(TREE), warn: 0, error: 0 };

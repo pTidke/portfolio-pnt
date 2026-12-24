@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FILE, TREE, DOT_COLOR, accentColor, BUILD, RESUME_URL, WINDOW_LIGHTS } from "@/lib/data";
-import type { SectionId, ModalId, TreeNode } from "@/lib/types";
+import { TREE, accentColor, BUILD, RESUME_URL, WINDOW_LIGHTS } from "@/lib/data";
+import type { ModalId, TreeNode } from "@/lib/types";
 import { EASE } from "./motion";
 import ThemeToggle from "./theme-toggle";
 
@@ -42,73 +42,18 @@ export function WindowChrome({
   );
 }
 
-/* ── editor tab bar ────────────────────────────────────────────────────── */
-export function TabBar({
-  openTabs,
-  active,
-  accent,
-  onSelect,
-  onClose,
-}: {
-  openTabs: SectionId[];
-  active: SectionId;
-  accent: string;
-  onSelect: (id: SectionId) => void;
-  onClose: (id: SectionId, e: React.MouseEvent) => void;
-}) {
-  const tabs: { id: SectionId; closeable: boolean }[] = [
-    { id: "graph", closeable: false },
-    ...openTabs.map((id) => ({ id, closeable: true })),
-  ];
-  return (
-    <div className="flex flex-none items-stretch overflow-x-auto border-b border-line bg-panel">
-      {tabs.map((t) => {
-        const on = active === t.id;
-        return (
-          <button
-            key={t.id}
-            onClick={() => onSelect(t.id)}
-            className="flex items-center gap-[7px] border-r border-line px-[14px] py-[9px]"
-            style={{
-              borderTop: `2px solid ${on ? accent : "transparent"}`,
-              background: on ? "var(--c-window)" : "transparent",
-              color: on ? "var(--c-ink)" : "var(--c-ink-ghost)",
-            }}
-          >
-            <span
-              className="dot inline-block h-[7px] w-[7px]"
-              style={{ background: accentColor[DOT_COLOR[t.id]] }}
-            />
-            <span className="whitespace-nowrap font-mono text-[12px]">
-              {t.id === "graph" ? "Graph" : FILE[t.id]}
-            </span>
-            {t.closeable && (
-              <span
-                onClick={(e) => onClose(t.id, e)}
-                className="ml-[2px] cursor-pointer px-[2px] text-[14px] leading-none text-ink-low hover:text-ink-muted"
-              >
-                ×
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const TREE_MIN = 200;
+const TREE_MAX = 460;
+const clampWidth = (w: number) => Math.min(TREE_MAX, Math.max(TREE_MIN, w));
 
 /* ── file explorer (desktop) — collapsible folders ─────────────────────── */
 export function FileTree({
-  activeSection,
   activeModal,
   accent,
-  onOpenSection,
   onOpenModal,
 }: {
-  activeSection?: SectionId;
-  activeModal?: ModalId | null;
+  activeModal: ModalId | null;
   accent: string;
-  onOpenSection: (id: SectionId) => void;
   onOpenModal: (id: ModalId) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -117,7 +62,7 @@ export function FileTree({
 
   /* draggable width — long role / skill names are never cropped, the user
      just widens the explorer. Clamped so it can't swallow the canvas. */
-  const [width, setWidth] = useState(226);
+  const [width, setWidth] = useState(248);
   const drag = useRef<{ active: boolean; x: number; w: number }>({
     active: false,
     x: 0,
@@ -128,7 +73,7 @@ export function FileTree({
     const move = (e: PointerEvent) => {
       if (!drag.current.active) return;
       const w = drag.current.w + (e.clientX - drag.current.x);
-      setWidth(Math.min(460, Math.max(200, w)));
+      setWidth(clampWidth(w));
     };
     const up = () => {
       if (!drag.current.active) return;
@@ -160,10 +105,11 @@ export function FileTree({
         <div key={node.key}>
           <button
             onClick={() => toggle(node.key)}
+            aria-expanded={open}
             className="flex w-full min-w-0 items-center gap-[6px] font-mono text-[13px] text-ink-ghost transition-colors hover:text-ink-muted"
             style={{ padding: `6px 16px 6px ${pad}px` }}
           >
-            <span className="inline-block w-[10px] flex-none text-[9px] text-ink-low">
+            <span aria-hidden className="inline-block w-[10px] flex-none text-[11px] text-ink-low">
               {open ? "▾" : "▸"}
             </span>
             <span className="truncate">{node.label}</span>
@@ -185,67 +131,99 @@ export function FileTree({
       );
     }
 
-    /* leaf */
-    const active =
-      (!!node.id && activeSection === node.id) ||
-      (!!node.modal && activeModal === node.modal);
-    const onClick = node.resume
-      ? () => window.open(RESUME_URL, "_blank", "noopener,noreferrer")
-      : node.id
-        ? () => onOpenSection(node.id!)
-        : node.modal
-          ? () => onOpenModal(node.modal!)
-          : undefined;
+    /* leaf — the résumé is a file to open, everything else opens a dialog */
+    const active = !!node.modal && activeModal === node.modal;
+    const className =
+      "flex w-full min-w-0 items-center gap-2 text-left font-mono text-[13px] no-underline transition-colors " +
+      (active ? "bg-active text-ink" : "text-ink-dim hover:text-ink");
+    const style = {
+      padding: `6px 16px 6px ${pad}px`,
+      marginTop: node.resume ? 8 : 0,
+      borderLeft: `2px solid ${active ? accent : "transparent"}`,
+    };
+
+    if (node.resume) {
+      return (
+        <a
+          key={node.key}
+          href={RESUME_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={className}
+          style={style}
+        >
+          <FileIcon />
+          <span className="truncate">{node.label}</span>
+        </a>
+      );
+    }
 
     return (
-      <div
+      <button
         key={node.key}
-        onClick={onClick}
+        onClick={() => onOpenModal(node.modal!)}
+        aria-current={active || undefined}
         title={node.label}
-        className="flex min-w-0 items-center gap-2 font-mono text-[13px]"
-        style={{
-          padding: `6px 16px 6px ${pad}px`,
-          marginTop: node.resume ? 8 : 0,
-          cursor: onClick ? "pointer" : "default",
-          color: node.resume
-            ? "var(--c-ink-low)"
-            : active
-              ? "var(--c-ink)"
-              : "var(--c-ink-dim)",
-          background: active ? "var(--c-active)" : "transparent",
-          borderLeft: `2px solid ${active ? accent : "transparent"}`,
-          transition: "background .15s, color .15s",
-        }}
+        className={className}
+        style={style}
       >
-        {node.resume ? (
-          <span className="flex-none text-[12px] leading-none">📄</span>
-        ) : node.dot ? (
+        {node.dot && (
           <span
             className="dot inline-block h-[7px] w-[7px] flex-none"
             style={{ background: accentColor[node.dot] }}
           />
-        ) : null}
+        )}
         <span className="truncate">{node.label}</span>
-      </div>
+      </button>
     );
   };
 
   return (
-    <div className="relative flex-none" style={{ width }}>
+    <nav aria-label="Files" className="relative flex-none" style={{ width }}>
       <div className="h-full overflow-y-auto border-r border-line bg-panel py-[14px]">
-        <div className="px-4 pb-[10px] font-mono text-[10px] tracking-[1.5px] text-ink-lower">
+        <div className="px-4 pb-[10px] font-mono text-[11px] tracking-[1.5px] text-ink-lower">
           EXPLORER · portfolio
         </div>
         {TREE.map((n) => renderNode(n, 0))}
       </div>
-      {/* drag handle — sits on the right border, widens the explorer */}
+      {/* width handle — drag it, or focus it and use the arrow keys */}
       <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="explorer width"
+        aria-valuenow={width}
+        aria-valuemin={TREE_MIN}
+        aria-valuemax={TREE_MAX}
+        tabIndex={0}
         onPointerDown={startDrag}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          setWidth((w) => clampWidth(w + (e.key === "ArrowRight" ? 20 : -20)));
+        }}
         className="group absolute right-0 top-0 z-10 h-full w-[7px] translate-x-1/2 cursor-col-resize"
       >
-        <div className="mx-auto h-full w-px bg-transparent transition-colors group-hover:bg-accent-blue" />
+        <div className="mx-auto h-full w-px bg-transparent transition-colors group-hover:bg-accent-blue group-focus-visible:bg-accent-blue" />
       </div>
-    </div>
+    </nav>
+  );
+}
+
+/* page outline for the résumé row */
+function FileIcon() {
+  return (
+    <svg
+      aria-hidden
+      width="10"
+      height="12"
+      viewBox="0 0 10 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+      className="flex-none"
+    >
+      <path d="M.5.5h5.5l3.5 3.5v7.5h-9zM6 .5V4h3.5" />
+    </svg>
   );
 }
 
@@ -258,7 +236,7 @@ export function ConsoleDock({
   onJump: () => void;
 }) {
   return (
-    <div className="flex-none border-t border-line bg-code px-4 py-[9px]">
+    <aside aria-label="Assistant" className="flex-none border-t border-line bg-code px-4 py-[9px]">
       <div className="flex items-center gap-3 font-mono text-[11px]">
         <span className="flex items-center gap-[6px] text-accent-teal font-medium">
           <span className="dot inline-block h-[5px] w-[5px] bg-accent-teal" style={{ animation: "statuspulse 2s infinite" }} />
@@ -275,7 +253,7 @@ export function ConsoleDock({
         {/* secondary: plain file jump */}
         <button
           onClick={onJump}
-          className="ml-auto border border-line-mid px-[10px] py-[3px] text-ink-muted transition-colors hover:text-ink"
+          className="ml-auto border border-line-mid px-[10px] py-[4px] text-ink-muted transition-colors hover:text-ink"
         >
           jump to file
         </button>
@@ -316,52 +294,60 @@ export function ConsoleDock({
             projects · stack · experience — answered in seconds
           </span>
         </span>
-        <span className="ml-auto flex flex-none items-center gap-[2px] border border-line-mid bg-panel px-[7px] py-[3px] font-mono text-[10.5px] text-ink-muted transition-colors group-hover:border-accent-teal group-hover:text-accent-teal">
+        <span className="ml-auto flex flex-none items-center gap-[2px] border border-line-mid bg-panel px-[7px] py-[3px] font-mono text-[11px] text-ink-muted transition-colors group-hover:border-accent-teal group-hover:text-accent-teal">
           ⌘K
         </span>
       </button>
-    </div>
+    </aside>
   );
 }
 
 /* ── mobile bars ───────────────────────────────────────────────────────── */
-export function MobileTopBar({ onOpenPalette }: { onOpenPalette: () => void }) {
+const MOBILE_BUTTON =
+  "flex h-11 flex-none items-center border border-line-mid px-[13px] font-mono text-[12.5px] text-ink-muted";
+
+/* Stays on screen, so the menu is always one tap away on a long page. */
+export function MobileTopBar({
+  onOpenMenu,
+  onOpenAsk,
+}: {
+  onOpenMenu: () => void;
+  onOpenAsk: () => void;
+}) {
   return (
-    <div className="flex flex-none items-center gap-[10px] border-b border-line bg-chrome px-[14px] py-3">
-      <span className="dot inline-block h-[10px] w-[10px] bg-accent-green" />
-      <span className="font-mono text-[12px] text-ink-muted">~/portfolio</span>
+    <header className="sticky top-0 z-[50] flex items-center gap-2 border-b border-line bg-chrome px-[14px] py-[6px]">
+      <span className="hidden items-center gap-[8px] font-mono text-[12px] text-ink-muted min-[360px]:flex">
+        <span className="dot inline-block h-[8px] w-[8px] bg-accent-green" />
+        ~/portfolio
+      </span>
       <div className="ml-auto flex items-center gap-2">
         <ThemeToggle compact />
-        <button
-          onClick={onOpenPalette}
-          className="border border-line-mid px-[11px] py-[5px] font-mono text-[12px] text-ink-muted"
-        >
-          ⌘K
+        <button onClick={onOpenAsk} className={MOBILE_BUTTON}>
+          ask AI
+        </button>
+        <button onClick={onOpenMenu} className={MOBILE_BUTTON}>
+          menu
         </button>
       </div>
-    </div>
+    </header>
   );
 }
 
 export function MobileAskBar({ onOpenPalette }: { onOpenPalette: () => void }) {
   return (
-    <div className="flex flex-col flex-none border-t border-line">
-      <div className="flex items-center justify-center gap-[6px] bg-chrome px-3 py-2 font-mono text-[10px] text-accent-teal">
-        <span className="dot inline-block h-[4px] w-[4px] bg-accent-teal" style={{ animation: "statuspulse 2s infinite" }} />
-        Bay Area - Open to Work
-      </div>
+    <aside aria-label="Assistant" className="border-t border-line">
       <button
         onClick={onOpenPalette}
-        className="flex items-center gap-[9px] border-t border-line bg-code px-[14px] py-[11px] text-left"
+        className="flex min-h-[52px] w-full items-center gap-[9px] bg-code px-[14px] text-left"
       >
-        <span className="font-mono text-accent-blue">▸</span>
-        <span className="font-mono text-[12.5px] text-ink-low">
-          ask the assistant…
+        <span aria-hidden className="font-mono text-accent-blue">▸</span>
+        <span className="font-mono text-[12.5px] text-ink-muted">
+          ask my AI anything about my work
         </span>
         <span className="ml-auto font-mono text-[11px] text-accent-green">
           PASS={BUILD.pass}
         </span>
       </button>
-    </div>
+    </aside>
   );
 }

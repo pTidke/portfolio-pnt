@@ -29,8 +29,10 @@
   --c-ink-muted: #9fb0c9;
   --c-ink-faint: #8a97ad;
   --c-ink-ghost: #7e8ba6;
-  --c-ink-low: #5d6b88;
-  --c-ink-lower: #4a5878;
+  /* the two quietest steps still carry words, so they stay above 4.5:1 on every
+     surface, the selected row included */
+  --c-ink-low: #7c89a5;
+  --c-ink-lower: #7b88a4;
 
   /* Accents-as-text. Vivid on dark; darkened in the light block so labels,
      syntax, and the status pill clear WCAG AA on light surfaces. The bright
@@ -86,10 +88,10 @@ html[data-theme="light"] {
   --c-ink-soft: #28324a;
   --c-ink-dim: #3b465f;
   --c-ink-muted: #515d76;
-  --c-ink-faint: #5d6884;
-  --c-ink-ghost: #616c86;
-  --c-ink-low: #8b96ac;
-  --c-ink-lower: #a3adc0;
+  --c-ink-faint: #566179;
+  --c-ink-ghost: #5a657f;
+  --c-ink-low: #5d6882;
+  --c-ink-lower: #5e6983;
 
   --c-accent-blue: #1a56db;
   --c-accent-teal: #0f766e;
@@ -167,8 +169,31 @@ body {
   background: var(--c-scroll-hover);
 }
 
+/* The console's one-line filter shows focus with its caret and the lit row above
+   it; every other control gets the ring. */
 input {
   outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--c-accent-blue);
+  outline-offset: 2px;
+}
+input:focus-visible,
+.outline-none:focus-visible {
+  outline: none;
+}
+
+/* First paint: the server sends the desktop layout, so a phone waits for its own
+   rather than flashing the wrong one. */
+@media (max-width: 879.98px) {
+  .shell:not([data-ready]) {
+    visibility: hidden;
+  }
+}
+
+/* The start-up log is skipped after its first showing and on direct links. */
+html[data-booted] .boot {
+  display: none;
 }
 
 ::selection {

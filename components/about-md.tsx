@@ -10,23 +10,24 @@ function Heading({ label }: { label: string }) {
   return (
     <Item>
       <div className="mb-4 mt-7 flex items-center gap-4">
-        <span className="font-mono text-[11px] tracking-[1.5px] text-ink-faint">
+        <h3 className="font-mono text-[11px] tracking-[1.5px] text-ink-faint">
           // {label}
-        </span>
+        </h3>
         <span className="h-px flex-1 bg-line" />
       </div>
     </Item>
   );
 }
 
-export default function AboutMd() {
+/* On a phone the page already opens with the name, so the card is titled "About". */
+export default function AboutMd({ title = readme.name }: { title?: string }) {
   return (
     <Stagger inView className="px-6 py-7 sm:px-8">
       {/* name + tagline */}
       <Item>
-        <h1 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.5px] text-ink-bright">
-          {readme.name}
-        </h1>
+        <h2 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.5px] text-ink-bright">
+          {title}
+        </h2>
       </Item>
       <Item>
         <p className="mt-3 max-w-[640px] text-[16px] leading-[1.55] text-ink-muted">
@@ -36,13 +37,15 @@ export default function AboutMd() {
 
       {/* summary */}
       <Heading label="SUMMARY" />
-      {readme.summary.map((para, i) => (
-        <Item key={i}>
-          <p className="mt-3 max-w-[660px] text-[14.5px] leading-[1.65] text-ink-soft first:mt-0">
-            {para}
-          </p>
-        </Item>
-      ))}
+      <div className="flex flex-col gap-3">
+        {readme.summary.map((para, i) => (
+          <Item key={i}>
+            <p className="max-w-[660px] text-[14.5px] leading-[1.65] text-ink-soft">
+              {para}
+            </p>
+          </Item>
+        ))}
+      </div>
 
       {/* at a glance */}
       <Heading label="AT A GLANCE" />
@@ -70,7 +73,6 @@ export default function AboutMd() {
       </Item>
 
 
-
       {/* links */}
       <Heading label="LINKS" />
       <Item>
@@ -82,7 +84,7 @@ export default function AboutMd() {
               whileHover={{ y: -2, borderColor: "var(--c-line-hover)" }}
               whileTap={{ scale: 0.97 }}
               transition={{ duration: 0.18, ease: EASE }}
-              className="flex items-center gap-[9px] border border-line-mid bg-card px-[15px] py-[11px] font-mono text-[13px] no-underline"
+              className="flex min-h-[44px] items-center gap-[9px] border border-line-mid bg-card px-[15px] py-[11px] font-mono text-[13px] no-underline"
             >
               <span className="text-ink-muted">{l.icon}</span>
               <span className="text-ink-soft">{l.label}</span>

@@ -26,10 +26,10 @@ export function CodeBlock({ lines }: { lines: CodeLine[] }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: EASE }}
-      className="overflow-x-auto border border-line-code bg-code px-[18px] py-4 font-mono text-[12.5px] leading-[1.75]"
+      className="border border-line-code bg-code px-[18px] py-4 font-mono text-[12.5px] leading-[1.75]"
     >
       {lines.map((line, i) => (
-        <div key={i} className="whitespace-pre">
+        <div key={i} className="whitespace-pre-wrap break-words">
           {line.length === 0 ? (
             " "
           ) : (
@@ -52,6 +52,8 @@ export function SectionShell({
   layer,
   code,
   compiled,
+  title,
+  aside,
   children,
 }: {
   accent: AccentKey;
@@ -59,6 +61,9 @@ export function SectionShell({
   layer: string;
   code: CodeLine[];
   compiled: string;
+  title: string;
+  /** quiet mono note beside the title, e.g. dates or "private" */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -73,8 +78,18 @@ export function SectionShell({
         <CodeBlock lines={code} />
       </Item>
       <Item>
-        <div className="mt-5 font-mono text-[10px] tracking-[1.5px] text-ink-lower">
+        <div className="mt-5 font-mono text-[11px] tracking-[1.5px] text-ink-lower">
           {compiled}
+        </div>
+      </Item>
+      <Item>
+        <div className="mt-[10px] flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-[24px] font-semibold leading-[1.2] text-ink-bright">
+            {title}
+          </h2>
+          {aside && (
+            <span className="font-mono text-[12px] text-ink-ghost">{aside}</span>
+          )}
         </div>
       </Item>
       {children}
@@ -83,11 +98,10 @@ export function SectionShell({
 }
 
 /* ── status pill ───────────────────────────────────────────────────────── */
-export function StatusPill({ accent }: { accent?: string }) {
+export function StatusPill() {
   const open = profile.openToWork;
   // Theme var (not the bright JS accent) so the pill text clears AA on light.
   const col = `var(${open ? "--c-accent-green" : "--c-accent-amber"})`;
-  void accent;
   return (
     <span
       className="inline-flex items-center gap-[7px] border px-3 py-[5px] font-mono text-[12px]"
@@ -129,7 +143,7 @@ export function Tag({
           : "inline-flex items-center gap-[6px] border border-line-mid bg-chrome px-[11px] py-[5px] font-mono text-[12px] text-ink-muted"
       }
     >
-      {color && <span style={{ color, fontSize: '9px' }}>●</span>}
+      {color && <span className="dot h-[6px] w-[6px] flex-none" style={{ background: color }} />}
       <span>{children}</span>
     </motion.span>
   );
@@ -139,9 +153,12 @@ export function Tag({
 export function ResumeButton({
   accent,
   label = "↓ resume.pdf",
+  large,
 }: {
   accent: string;
   label?: string;
+  /** touch-sized, for phones */
+  large?: boolean;
 }) {
   return (
     <motion.a
@@ -153,7 +170,12 @@ export function ResumeButton({
       whileTap={{ scale: 0.97 }}
       transition={{ duration: 0.18, ease: EASE }}
       className="inline-flex cursor-pointer items-center font-mono text-[12.5px] font-bold"
-      style={{ background: accent, color: "var(--c-on-accent)", padding: "8px 16px" }}
+      style={{
+        background: accent,
+        color: "var(--c-on-accent)",
+        padding: "8px 16px",
+        minHeight: large ? 44 : undefined,
+      }}
     >
       {label}
     </motion.a>

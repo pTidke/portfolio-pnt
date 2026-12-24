@@ -1,6 +1,6 @@
 # Portfolio — IDE / dbt-DAG themed
 
-Next.js (App Router) + Tailwind CSS + Framer Motion. Rebuild of `Portfolio.dc.html`.
+Next.js (App Router) + Tailwind CSS + Framer Motion.
 
 ## Run
 
@@ -12,56 +12,66 @@ npm run build    # production build
 
 ## Where to edit content
 
-**Everything visible lives in `lib/data.ts`** — one file. Replace the dummy
-(`lorem ipsum`) copy there; no component needs touching.
+**Everything visible lives in `lib/data.ts`.** The graph, file explorer, jump
+list, phone layout, addresses and item counts are all derived from it.
 
-- `profile` — name, title, status, location, links, tags
-- `about` — bio + "what I optimize for"
-- `EXPERIENCE` — 3 roles
-- `SKILLS` — 6 domains, 25+ tools
-- `PROJECTS` — 7 case studies (each is its own DAG node + tab)
-- `EDUCATION` — 2 degrees
-- `NODES` / `EDGES` — the lineage graph wiring (only touch to re-layout the DAG)
+- `profile`: name, title, status, location, links
+- `readme`: the About card
+- `EXPERIENCE`: one entry per role. `company` is the employer; add `client` when
+  the work was delivered to someone else.
+- `SKILLS`: domains and tools
+- `PROJECTS`: case studies, in reading order. Give each a unique `id` (`p1`, `p2`…);
+  set `status` when the work is private, and leave out `links`.
+- `EDUCATION`, `CERTIFICATES` (an award has no `href`)
+- `PHOTO_META`: a written description of each photo
 
-## Design rules baked in
+To replace the résumé, overwrite `public/Prajwal_Tidke_Resume_DE.pdf`, so links
+people already have keep working.
 
-- **No border-radius anywhere** — enforced globally in `app/globals.css`
-  (`border-radius: 0 !important`) and in `tailwind.config.ts`. All corners boxed.
-- Fonts: IBM Plex Sans (UI) + JetBrains Mono (code/labels), via `next/font`.
-- Motion: shared springs/variants in `components/motion.tsx`.
+## Photos
 
-## Ask-AI (⌘K → "ask AI")
+Put originals in `photo-src/` (not committed) and run:
 
-The palette UI is complete but the backend is **stubbed**. To go live, replace
-the `sendAsk()` body in `components/palette.tsx` (marked `TODO(backend)`) with a
-`fetch('/api/ask', …)` call to a route that hits Claude (`claude-opus-4-8`).
+```bash
+node scripts/optimize-photos.mjs
+```
 
-## Navigation model (drill-down DAG)
+It writes the full-size and grid images and `lib/photos.generated.ts`. Then add a
+description for each new photo to `PHOTO_META`.
 
-Overview shows `src.prajwal` → 4 main nodes: **About · Experience · Projects · Skills**.
-- **Experience / Projects / Skills** expand into a sub-DAG (the node morphs to the
-  left as the parent; children fan out). Defined in `lib/graph.ts` (`MAINS`, `SUB`).
-- **About** is a leaf → opens its modal directly. Education is folded into About.
-- A **leaf** node (a role / project / skill domain) opens a centered **modal**
-  (`components/modal.tsx` → `ModalBody` in `components/sections.tsx`).
-- No editor tabs — navigation is the **header** (`components/nav.tsx`): section links
-  + breadcrumb (`~ / projects / project_one.sql`) + Contact + resume.
-- Narrow screens fall back to stacked-scroll sections.
+## Ask AI (⌘K)
 
-## Corners
+`app/api/ask/route.ts` relays questions to an Azure AI Foundry agent. The agent's
+instructions and knowledge live in the Foundry portal, so **update them there when
+the content here changes**. Settings:
 
-Boxy everywhere EXCEPT dots + the red/blue/green window lights — those use the
-`.dot` class (`app/globals.css`). Tailwind radius tokens are all `0`.
+- `AZURE_AI_PROJECT_ENDPOINT`, `AZURE_AI_AGENT_NAME` (required)
+- `AZURE_AI_AGENT_VERSION` (optional)
+- `AZURE_AI_API_KEY`; without it the route signs in with Entra ID
+
+Each visitor can ask 10 questions in 5 minutes. The count is kept in memory per
+server instance.
+
+## Navigation
+
+- **Desktop:** the overview shows `src.prajwal` → About, Experience, Projects. Each
+  expands into its own graph (`lib/graph.ts`), and a leaf opens a dialog.
+- **Phones** (under 880px): the same content as one scrolling page, in the order set
+  by `MOBILE_ORDER` in `components/Workspace.tsx`.
+- Every view and dialog has an address, such as `#projects/ragnaroq` or `#contact`
+  (`lib/route.ts`). On a phone the same link scrolls to that section.
 
 ## Layout map
 
-- `components/Workspace.tsx` — state machine (view + modal) + responsive shell
-- `components/nav.tsx` — navigation header + breadcrumb
-- `components/dag.tsx` — hierarchical drill-down DAG with morph
-- `components/modal.tsx` — modal shell; `ModalBody` (in `sections.tsx`) dispatches content
-- `components/chrome.tsx` — title bar, file tree, console dock, mobile bars
-- `components/sections.tsx` — model panels + per-role / per-domain modal views
-- `components/about-md.tsx` — the README-style About card (+ education)
-- `components/palette.tsx` — ⌘K command palette
-- `components/ui.tsx` — code blocks, section shell, pills, tags
-- `lib/data.ts` — all content · `lib/graph.ts` — DAG hierarchy
+- `components/Workspace.tsx`: state, history, responsive shell
+- `components/nav.tsx`: navigation header + breadcrumb
+- `components/dag.tsx`: the lineage graph
+- `components/modal.tsx`: dialog shell; `ModalBody` (in `sections.tsx`) fills it
+- `components/use-dialog.ts`: focus in and out of dialogs
+- `components/chrome.tsx`: title bar, file explorer, console dock, phone bars
+- `components/sections.tsx`: content panels
+- `components/about-md.tsx`: the About card
+- `components/palette.tsx`: jump list and Ask AI
+- `components/ui.tsx`: code blocks, section shell, pills, tags
+
+Design rules are in `DESIGN.md`; audience and voice are in `PRODUCT.md`.
