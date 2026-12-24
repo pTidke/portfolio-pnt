@@ -258,12 +258,12 @@ export function pageContext(id: ModalId): string {
   return kind === "exp" ? `${line} · ${EXPERIENCE[i].span}` : line;
 }
 
-/** The headline numbers across the top of a page. */
+/** The headline numbers across the top of a project or role page. */
 export function pageFacts(id: ModalId): Fact[] {
   const [kind, i] = indexed(id);
   if (kind === "proj") return PROJECTS[i].metrics;
   if (kind === "exp") return roleFacts(EXPERIENCE[i]);
-  return boxFor(id)?.facts ?? [];
+  return [];
 }
 
 /* ── main navigation ───────────────────────────────────────────────────── */

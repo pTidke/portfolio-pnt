@@ -36,6 +36,7 @@ const config: Config = {
           soft: "var(--c-line-soft)",
           mid: "var(--c-line-mid)",
           code: "var(--c-line-code)",
+          hover: "var(--c-line-hover)",
         },
         ink: {
           DEFAULT: "var(--c-ink)",

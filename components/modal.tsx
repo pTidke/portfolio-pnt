@@ -6,7 +6,7 @@ import { modalLabel } from "@/lib/graph";
 import { WINDOW_LIGHTS } from "@/lib/data";
 import type { ModalId } from "@/lib/types";
 import { springSoft } from "./motion";
-import { ModalBody } from "./sections";
+import { PageBody } from "./sections";
 import { useDialog } from "./use-dialog";
 
 export default function Modal({
@@ -49,8 +49,9 @@ export default function Modal({
         >
           <motion.div
             role="dialog"
+            data-page={id}
             aria-modal="true"
-            aria-labelledby="dialog-file"
+            aria-labelledby="page-title"
             initial={{ opacity: 0, scale: 0.96, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
@@ -66,7 +67,7 @@ export default function Modal({
                   <span key={c} className="dot inline-block h-3 w-3" style={{ background: c }} />
                 ))}
               </div>
-              <span id="dialog-file" className="font-mono text-[12px] text-ink-muted">
+              <span className="font-mono text-[12px] text-ink-muted">
                 {modalLabel(id)}
               </span>
               <button
@@ -85,7 +86,7 @@ export default function Modal({
               onBlur={(e) => delete e.currentTarget.dataset.arrived}
               className="overflow-y-auto focus-visible:outline-offset-[-2px] data-[arrived]:outline-none"
             >
-              <ModalBody id={id} accent={accent} />
+              <PageBody id={id} accent={accent} />
             </div>
           </motion.div>
         </motion.div>

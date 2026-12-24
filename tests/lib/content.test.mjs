@@ -107,9 +107,7 @@ test("a page's context line and numbers", () => {
   assert.equal(pageContext("contact"), "Let's build something you can trust.");
   assert.deepEqual(values(pageFacts("proj:0")), PROJECTS[0].metrics.map((m) => m.value));
   assert.deepEqual(pageFacts("exp:1"), roleFacts(EXPERIENCE[1]));
-  assert.deepEqual(values(pageFacts("gallery")), [String(PHOTOS.length)]);
-  assert.deepEqual(pageFacts("contact"), []);
-  assert.deepEqual(pageFacts("skill:0"), []);
+  for (const id of ["about", "education", "skills", "skill:0", "certificates", "gallery", "contact"]) assert.deepEqual(pageFacts(id), [], id);
 });
 
 test("the navigation marks the section a page belongs to", () => {

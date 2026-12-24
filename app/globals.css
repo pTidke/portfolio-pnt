@@ -136,6 +136,37 @@ html[data-theme="light"] {
   background-size: 26px 26px;
 }
 
+/* A page lays itself out from its own width, not the window's: the file list
+   beside it can be dragged wider. */
+.page-body {
+  container-type: inline-size;
+}
+.page-cols {
+  display: grid;
+  gap: 28px;
+}
+.page-tiles {
+  display: grid;
+  gap: 12px;
+}
+@container (min-width: 520px) {
+  .page-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 780px) {
+  .page-cols {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    column-gap: 44px;
+  }
+  .page-wide {
+    grid-column: 1 / -1;
+  }
+  .page-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 html,
 body {
   margin: 0;

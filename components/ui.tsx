@@ -2,98 +2,157 @@
 
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
-import { profile, accentColor, RESUME_URL } from "@/lib/data";
-import type { AccentKey } from "@/lib/types";
-import { EASE, Item, Stagger } from "./motion";
+import { accentColor as accentFill, profile, RESUME_URL, TOOL_COLORS } from "@/lib/data";
+import { pageContext, pageFacts, pageTitle } from "@/lib/graph";
+import type { AccentKey, ExternalLink, ModalId } from "@/lib/types";
+import { EASE } from "./motion";
 
-/* ── syntax tokens for code blocks ─────────────────────────────────────── */
-type Tok = "kw" | "str" | "jinja" | "bool" | "fn" | "plain" | "comment";
-const TOK_COLOR: Record<Tok, string> = {
-  kw: "var(--c-accent-blue)",
-  str: "var(--c-syntax-string)",
-  jinja: "var(--c-accent-purple)",
-  bool: "var(--c-accent-amber)",
-  fn: "var(--c-accent-teal)",
-  plain: "var(--c-ink-muted)",
-  comment: "var(--c-ink-low)",
-};
-export type CodeSeg = [string, Tok?];
-export type CodeLine = CodeSeg[];
-
-export function CodeBlock({ lines }: { lines: CodeLine[] }) {
+/* ── a page: title, context, numbers, content, tools, links ────────────── */
+export function PageShell({
+  id,
+  accent,
+  tools,
+  links,
+  children,
+}: {
+  id: ModalId;
+  accent: AccentKey;
+  tools?: string[];
+  links?: ExternalLink[];
+  children?: ReactNode;
+}) {
+  const facts = pageFacts(id);
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: EASE }}
-      className="border border-line-code bg-code px-[18px] py-4 font-mono text-[12.5px] leading-[1.75]"
-    >
-      {lines.map((line, i) => (
-        <div key={i} className="whitespace-pre-wrap break-words">
-          {line.length === 0 ? (
-            " "
-          ) : (
-            line.map((seg, j) => (
-              <span key={j} style={{ color: TOK_COLOR[seg[1] ?? "plain"] }}>
-                {seg[0]}
-              </span>
-            ))
+    <div className="page-body mx-auto max-w-[980px] px-5 pb-14 pt-7 sm:px-9 sm:pt-10">
+      <h1
+        id="page-title"
+        data-title
+        className="w-max max-w-full origin-top-left text-balance text-[clamp(28px,3.6vw,42px)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink-bright"
+      >
+        {pageTitle(id)}
+      </h1>
+      <div data-content>
+        <p className="mt-2 max-w-[64ch] text-[16px] leading-[1.5] text-ink-muted">
+          {pageContext(id)}
+        </p>
+        {facts.length > 0 && (
+          <dl className="mt-7 flex flex-wrap gap-x-[clamp(28px,5vw,60px)] gap-y-5 border-y border-line py-5">
+            {facts.map((f, i) => (
+              <div key={f.label} className="flex flex-col-reverse">
+                <dt className="text-[13px] text-ink-muted">{f.label}</dt>
+                <dd
+                  className="text-[clamp(22px,2.6vw,30px)] font-semibold leading-[1.2] tracking-[-0.015em] tabular-nums text-ink-bright"
+                  style={i === 0 ? { color: `var(--c-accent-${accent})` } : undefined}
+                >
+                  {f.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <div className="mt-8 flex flex-col gap-8">
+          {children}
+          {tools && <Tools names={tools} />}
+          {links && links.length > 0 && (
+            <div className="flex flex-wrap gap-[10px]">
+              {links.map((l, i) => (
+                <ExtLink key={l.href} link={l} accent={i === 0 ? accent : undefined} />
+              ))}
+            </div>
           )}
         </div>
-      ))}
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
-/* ── section shell — the "models / x.sql" frame around each panel ──────── */
-export function SectionShell({
-  accent,
-  path,
-  layer,
-  code,
-  compiled,
+/* ── a titled block of a page ──────────────────────────────────────────── */
+export function Block({
   title,
-  aside,
+  className,
   children,
 }: {
-  accent: AccentKey;
-  path: string;
-  layer: string;
-  code: CodeLine[];
-  compiled: string;
   title: string;
-  /** quiet mono note beside the title, e.g. dates or "private" */
-  aside?: ReactNode;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <Stagger inView className="border-b border-line-soft px-6 py-7 sm:px-7">
-      <Item>
-        <div className="mb-3 font-mono text-[11px] tracking-[1px] text-ink-low">
-          <span style={{ color: accentColor[accent] }}>●</span> {path}{" "}
-          <span className="text-ink-lower">· {layer}</span>
-        </div>
-      </Item>
-      <Item>
-        <CodeBlock lines={code} />
-      </Item>
-      <Item>
-        <div className="mt-5 font-mono text-[11px] tracking-[1.5px] text-ink-lower">
-          {compiled}
-        </div>
-      </Item>
-      <Item>
-        <div className="mt-[10px] flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="text-[24px] font-semibold leading-[1.2] text-ink-bright">
-            {title}
-          </h2>
-          {aside && (
-            <span className="font-mono text-[12px] text-ink-ghost">{aside}</span>
-          )}
-        </div>
-      </Item>
-      {children}
-    </Stagger>
+    <section className={className}>
+      <h2 className="text-[17px] font-semibold leading-[1.3] text-ink-bright">{title}</h2>
+      <div className="mt-[6px]">{children}</div>
+    </section>
+  );
+}
+
+export function Prose({ children }: { children: ReactNode }) {
+  return (
+    <p className="max-w-[68ch] text-[16px] leading-[1.6] text-ink-soft">{children}</p>
+  );
+}
+
+/* ── every remaining fact, one per row ─────────────────────────────────── */
+export function Details({ rows }: { rows: { label: string; value: string }[] }) {
+  return (
+    <Block title="Details">
+      <dl className="border-t border-line">
+        {rows.map((r) => (
+          <div
+            key={r.label}
+            className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-[2px] border-b border-line py-[10px]"
+          >
+            <dt className="font-mono text-[13px] text-ink-muted">{r.label}</dt>
+            <dd className="text-[15px] text-ink">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Block>
+  );
+}
+
+export function Tools({ names }: { names: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-[8px]">
+      {names.map((t) => (
+        <Tag key={t} color={TOOL_COLORS[t]}>
+          {t}
+        </Tag>
+      ))}
+    </div>
+  );
+}
+
+/* ── external link (repo / live / data) ────────────────────────────────────
+   ghost by default; the first link of a page is filled with its accent. */
+const LINK_GLYPH: Record<NonNullable<ExternalLink["kind"]>, string> = {
+  repo: "↗",
+  live: "▸",
+  data: "▦",
+};
+
+function ExtLink({ link, accent }: { link: ExternalLink; accent?: AccentKey }) {
+  return (
+    <motion.a
+      href={link.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.97 }}
+      transition={{ duration: 0.18, ease: EASE }}
+      className={
+        "inline-flex min-h-[44px] items-center gap-[8px] px-[16px] font-mono text-[13px] no-underline " +
+        (accent
+          ? "font-bold"
+          : "border border-line-mid bg-card text-ink-muted transition-colors hover:border-line-hover hover:text-ink")
+      }
+      style={
+        accent
+          ? { background: accentFill[accent], color: "var(--c-on-accent)" }
+          : undefined
+      }
+    >
+      <span aria-hidden>{LINK_GLYPH[link.kind || "repo"]}</span>
+      <span>{link.label}</span>
+    </motion.a>
   );
 }
 
