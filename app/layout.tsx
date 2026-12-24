@@ -48,9 +48,11 @@ const person = {
   sameAs: [`https://${profile.github}`, `https://${profile.linkedin}`],
 };
 
-/* Runs before first paint: sets the saved theme, and notes when the visitor
-   followed a link to somewhere other than the home screen. */
-const beforePaint = `(function(){var d=document.documentElement.dataset;try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')d.theme=t;}catch(e){}if(location.hash.length>1)d.first='elsewhere';})();`;
+/* Runs before first paint: sets the saved theme, and notes what the first screen
+   is: the opening, or somewhere other than the home screen. app/globals.css holds
+   the page back to match. The site clears the note when it takes over; if its
+   scripts are late or never come, everything is shown after 2.5 seconds. */
+const beforePaint = `(function(){var d=document.documentElement.dataset;try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')d.theme=t;}catch(e){}var f=location.hash.length>1?'elsewhere':'opening';if(f=='opening'){try{if(sessionStorage.getItem('opened'))f=''}catch(e){}if(matchMedia('(prefers-reduced-motion: reduce)').matches)f=''}if(f){d.first=f;setTimeout(function(){delete d.first},2500)}})();`;
 
 export default function RootLayout({
   children,

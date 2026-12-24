@@ -171,10 +171,7 @@ export function StatusPill() {
     >
       <span
         className="dot inline-block h-[7px] w-[7px]"
-        style={{
-          background: col,
-          animation: open ? "statuspulse 2s infinite" : "none",
-        }}
+        style={{ background: col }}
       />
       {open ? profile.statusOpen : profile.statusClosed}
     </span>

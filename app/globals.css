@@ -267,6 +267,38 @@ html[data-theme="light"] {
   background: var(--node);
   box-shadow: inset 0 0 0 1.5px var(--node);
 }
+/* waiting for its data: readable, but quiet, with room kept for the numbers */
+.node-title,
+.node-dot {
+  transition: color 0.2s, background-color 0.2s;
+}
+:is(html[data-first="opening"] .node, .node[data-state="waiting"]) {
+  border-color: var(--c-line);
+  background: var(--c-window);
+}
+:is(html[data-first="opening"] .node, .node[data-state="waiting"]) .node-title {
+  color: var(--c-ink-muted);
+}
+:is(html[data-first="opening"] .node, .node[data-state="waiting"]) .node-dot {
+  background: transparent;
+}
+:is(html[data-first="opening"] .node, .node[data-state="waiting"]) [data-figure] {
+  clip-path: inset(0 100% 0 0);
+}
+/* what crosses the box when the data arrives */
+.node-ring,
+.node-wash {
+  position: absolute;
+  inset: -1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.node-ring {
+  border: 1.5px solid var(--node);
+}
+.node-wash {
+  background: var(--node);
+}
 .node-facts {
   gap: 6px 24px;
 }
@@ -279,17 +311,13 @@ html[data-theme="light"] {
   min-height: 60px;
   padding: 9px 15px;
 }
-.node-item > * {
+.node-item > :not(.node-ring, .node-wash) {
   grid-column: 1;
 }
 .node-item > .node-aside {
   grid-column: 2;
   grid-row: 1 / 3;
   max-width: 132px;
-}
-/* the only text of a box without a second line sits in the middle */
-.node-item > :first-child:last-child {
-  grid-row: 1 / 3;
 }
 
 /* the smallest phones: the number goes under the words, on one line */
@@ -319,6 +347,12 @@ html[data-theme="light"] {
 }
 [data-lit] .line-lit {
   stroke-dasharray: none;
+}
+.line-pulse {
+  visibility: hidden;
+  stroke: var(--c-accent-blue);
+  stroke-dasharray: 0.16 2;
+  stroke-dashoffset: 0.17;
 }
 
 /* A page lays itself out from its own width, not the window's: the file list
@@ -399,35 +433,17 @@ input:focus-visible,
   outline: none;
 }
 
-/* First paint of a shared link: the server sends the home screen, so it waits
-   for the right place instead of flashing the wrong one. If the scripts never
-   arrive, it shows anyway. */
-html[data-first="elsewhere"] [data-graph] {
+/* First paint, until the scripts take over (see app/layout.tsx). The server sends
+   the finished home screen: a shared link waits for its own place instead of
+   flashing that, and the opening starts from boxes without their data. */
+html[data-first="elsewhere"] [data-graph],
+html[data-first="opening"] [data-pass] {
   visibility: hidden;
-  animation: show-anyway 0s 2.5s forwards;
-}
-@keyframes show-anyway {
-  to {
-    visibility: visible;
-  }
 }
 
 ::selection {
   background: rgba(91, 157, 255, 0.28);
   color: var(--c-ink-bright);
-}
-
-/* status-pill pulse — uses currentColor so it adopts the accent */
-@keyframes statuspulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.5);
-  }
-  70% {
-    box-shadow: 0 0 0 7px rgba(74, 222, 128, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

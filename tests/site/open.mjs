@@ -8,10 +8,12 @@ export const URL = process.env.SITE_URL ?? "http://localhost:3100/";
 export const launch = () =>
   chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
 
-/** A fresh visitor. `played` marks the opening as already seen this session. */
+/** A fresh visitor. `played` marks the opening as already seen this session.
+ *  `init` runs in the page before anything else, `lateScripts` holds the site's
+ *  scripts back by that many milliseconds. */
 export async function open(
   browser,
-  { w = 1440, h = 900, hash = "", touch = false, reduce = false, played = true, theme, blockScripts = false } = {},
+  { w = 1440, h = 900, hash = "", touch = false, reduce = false, played = true, theme, init, blockScripts = false, lateScripts = 0 } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width: w, height: h },
@@ -26,6 +28,7 @@ export async function open(
     },
     [played, theme],
   );
+  if (init) await context.addInitScript(init);
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   page.errors = [];
@@ -34,7 +37,12 @@ export async function open(
     if (m.type() === "error" && !(blockScripts && /ERR_FAILED/.test(m.text()))) page.errors.push(m.text());
   });
   if (blockScripts) await page.route("**/_next/static/chunks/**", (r) => r.abort());
-  await page.goto(URL + hash);
+  if (lateScripts)
+    await page.route("**/_next/static/chunks/**", async (r) => {
+      await new Promise((done) => setTimeout(done, lateScripts));
+      await r.continue();
+    });
+  await page.goto(URL + hash, { waitUntil: lateScripts ? "commit" : "load" });
   return page;
 }
 

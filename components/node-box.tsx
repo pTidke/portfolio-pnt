@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { accentColor } from "@/lib/data";
 import type { Fact, GNode } from "@/lib/types";
+import { play, type Playing } from "./motion";
 
 /* One box of the graph. `main` boxes sit on the home screen, `item` boxes in a
    section, and `parent` is the section's own box, which leads back home. */
@@ -12,6 +13,42 @@ export type BoxRole = "main" | "item" | "parent";
  *  its items (About, and About me), and is never the one meant. */
 export const findBox = (id: string, root: ParentNode = document) =>
   root.querySelector<HTMLElement>(`[data-box="${id}"]:not([data-parent])`);
+
+/** The data arrives: the outline runs out from the line, a wash crosses the box,
+ *  and the numbers are uncovered one after another. */
+export function lightUp(box: HTMLElement, fill: number): Playing[] {
+  const part = (name: string) => [...box.querySelectorAll(`[data-${name}]`)];
+  const whole = "inset(0 0 0 0)";
+  return [
+    ...part("ring").map((el) =>
+      play(
+        el,
+        [
+          { clipPath: "inset(50% 100% 50% 0)", opacity: 1 },
+          { clipPath: whole, opacity: 1, offset: 0.6 },
+          { clipPath: whole, opacity: 0 },
+        ],
+        { duration: fill * 1.7 },
+      ),
+    ),
+    ...part("wash").map((el) =>
+      play(
+        el,
+        [
+          { clipPath: "inset(0 100% 0 0)", opacity: 0.16 },
+          { clipPath: whole, opacity: 0 },
+        ],
+        { duration: fill * 1.2 },
+      ),
+    ),
+    ...part("figure").map((el, i) =>
+      play(el, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: whole }], {
+        duration: fill * 0.9,
+        delay: fill * 0.2 + i * 0.09,
+      }),
+    ),
+  ];
+}
 
 export function NodeBox({
   node,
@@ -80,6 +117,8 @@ export function NodeBox({
         </span>
       )}
       {item && node.facts[0] && <Figure fact={node.facts[0]} aside />}
+      <span data-wash aria-hidden className="node-wash" />
+      <span data-ring aria-hidden className="node-ring" />
     </button>
   );
 }
@@ -87,7 +126,7 @@ export function NodeBox({
 /** A number and the words that explain it. */
 function Figure({ fact, aside }: { fact: Fact; aside?: boolean }) {
   return (
-    <span className={"block " + (aside ? "node-aside text-right" : "")}>
+    <span data-figure className={"block " + (aside ? "node-aside text-right" : "")}>
       <span
         className={
           "block font-semibold leading-[1.2] tabular-nums " +

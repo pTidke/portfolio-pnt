@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { JumpItem, ModalId, ViewId } from "@/lib/types";
-import { accentColor } from "@/lib/data";
+import { accentColor, BUILD } from "@/lib/data";
 import { modalLabel, modalNav, type NavKey } from "@/lib/graph";
 import { closeOf, placeFor } from "@/lib/route";
 import {
@@ -27,6 +27,7 @@ export default function Workspace() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const paletteRef = useRef(false);
   const [paletteMode, setPaletteMode] = useState<"jump" | "ask">("jump");
+  const [passed, setPassed] = useState(BUILD.pass);
   const mainRef = useRef<HTMLElement>(null);
   const { view, modal } = place;
 
@@ -115,13 +116,13 @@ export default function Workspace() {
             tabIndex={-1}
             className="relative min-w-0 flex-1 overflow-hidden bg-window outline-none"
           >
-            <Lineage place={place} onGo={go} />
+            <Lineage place={place} onGo={go} onPassed={setPassed} />
             {ready && <PageView place={place} accent={ACCENT} onClose={closePage} />}
           </main>
         </div>
 
-        <MobileAskBar onOpenPalette={openAsk} />
-        <ConsoleDock onAsk={openAsk} onJump={openJump} />
+        <MobileAskBar passed={passed} onOpenPalette={openAsk} />
+        <ConsoleDock passed={passed} onAsk={openAsk} onJump={openJump} />
       </div>
 
       <CommandPalette

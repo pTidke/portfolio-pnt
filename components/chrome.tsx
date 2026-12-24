@@ -227,11 +227,26 @@ function FileIcon() {
   );
 }
 
+/** The build count. It climbs during the opening, and keeps its width. */
+function Passed({ count }: { count: number }) {
+  return (
+    <span
+      data-pass
+      className="inline-block text-accent-green"
+      style={{ minWidth: `${`PASS=${BUILD.pass}`.length}ch` }}
+    >
+      PASS={count}
+    </span>
+  );
+}
+
 /* ── console dock (desktop) ────────────────────────────────────────────── */
 export function ConsoleDock({
+  passed,
   onAsk,
   onJump,
 }: {
+  passed: number;
   onAsk: () => void;
   onJump: () => void;
 }) {
@@ -239,12 +254,12 @@ export function ConsoleDock({
     <aside aria-label="Assistant" className="hidden flex-none border-t border-line bg-code px-4 py-[9px] lg:block">
       <div className="flex items-center gap-3 font-mono text-[11px]">
         <span className="flex items-center gap-[6px] text-accent-teal font-medium">
-          <span className="dot inline-block h-[5px] w-[5px] bg-accent-teal" style={{ animation: "statuspulse 2s infinite" }} />
+          <span className="dot inline-block h-[5px] w-[5px] bg-accent-teal" />
           Bay Area - Open to Work
         </span>
         <span className="hidden text-ink-lower sm:inline">|</span>
         <span className="hidden text-ink-ghost sm:inline">
-          <span className="text-accent-green">PASS={BUILD.pass}</span>{" "}
+          <Passed count={passed} />{" "}
           <span className="text-ink-low">
             WARN={BUILD.warn} ERROR={BUILD.error}
           </span>{" "}
@@ -279,11 +294,7 @@ export function ConsoleDock({
               "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-accent-teal) 22%, transparent), transparent)",
           }}
         />
-        <span
-          className="font-mono text-[15px] text-accent-teal"
-          style={{ animation: "statuspulse 2s infinite" }}
-          aria-hidden
-        >
+        <span className="font-mono text-[15px] text-accent-teal" aria-hidden>
           ✦
         </span>
         <span className="flex min-w-0 flex-col">
@@ -337,7 +348,13 @@ export function MobileTopBar({
   );
 }
 
-export function MobileAskBar({ onOpenPalette }: { onOpenPalette: () => void }) {
+export function MobileAskBar({
+  passed,
+  onOpenPalette,
+}: {
+  passed: number;
+  onOpenPalette: () => void;
+}) {
   return (
     <aside aria-label="Assistant" className="flex-none border-t border-line lg:hidden">
       <button
@@ -348,8 +365,8 @@ export function MobileAskBar({ onOpenPalette }: { onOpenPalette: () => void }) {
         <span className="font-mono text-[12.5px] text-ink-muted">
           ask my AI anything about my work
         </span>
-        <span className="ml-auto font-mono text-[11px] text-accent-green">
-          PASS={BUILD.pass}
+        <span className="ml-auto font-mono text-[11px]">
+          <Passed count={passed} />
         </span>
       </button>
     </aside>
