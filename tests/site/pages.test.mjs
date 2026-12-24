@@ -78,6 +78,7 @@ describe("pages", { concurrency: 4 }, () => {
   test("the photo page shows every photo with a description", async () => {
     const { PHOTOS } = load("lib/data.ts");
     const p = await open(browser, { hash: "#photography" });
+    await p.locator("[data-page] img").nth(PHOTOS.length - 1).waitFor(); // the grid draws once it knows its width
     const alts = await p.locator("[data-page] img").evaluateAll((is) => is.map((i) => i.alt));
     assert.equal(alts.length, PHOTOS.length);
     assert.ok(alts.every((a) => a.length > 10));

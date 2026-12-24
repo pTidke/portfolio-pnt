@@ -10,7 +10,7 @@ import {
   readme,
   skillFile,
 } from "./data";
-import type { Experience, Fact, GNode, ModalId, Project, ViewId } from "./types";
+import type { AccentKey, Experience, Fact, GNode, ModalId, Project, ViewId } from "./types";
 
 const roleLine = (e: Experience) =>
   e.client ? `${e.role} · client: ${e.client}` : e.role;
@@ -188,13 +188,13 @@ export function mainFor(view: Exclude<ViewId, "overview">): GNode {
 
 /* Breadcrumb label for a view. */
 export const VIEW_LABEL: Record<ViewId, string> = {
-  overview: "lineage",
+  overview: "home",
   experience: "experience",
   projects: "projects",
   about: "about",
 };
 
-/* Breadcrumb / tab label for an open modal. */
+/* The file name of a page, for the breadcrumb and its title bar. */
 export function modalLabel(id: ModalId): string {
   if (id === "about") return "about.md";
   if (id === "contact") return "contact.md";
@@ -246,6 +246,12 @@ export function pageTitle(id: ModalId): string {
   if (box) return box.title;
   const [kind, i] = indexed(id);
   return kind === "skill" ? SKILLS[i].name : "Contact";
+}
+
+/** A page takes its box's colour. */
+export function pageAccent(id: ModalId): AccentKey {
+  const [kind, i] = indexed(id);
+  return boxFor(id)?.accent ?? (kind === "skill" ? SKILLS[i].accent! : "green");
 }
 
 /** One line of context under a page's title. */

@@ -328,6 +328,7 @@ export default function Dag({
               return (
                 <motion.button
                   key={n.id}
+                  data-box={isActive ? n.id : undefined}
                   disabled={!isActive}
                   onClick={() => clickPersistent(n.id)}
                   onMouseEnter={() => setHover(n.id)}
@@ -369,6 +370,7 @@ export default function Dag({
                 return (
                   <motion.button
                     key={view + "-" + c.node.id}
+                    data-box={c.node.modal}
                     onClick={() => c.node.modal && onModal(c.node.modal)}
                     onMouseEnter={() => setHover(c.node.id)}
                     onMouseLeave={() => setHover(null)}

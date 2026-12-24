@@ -3,25 +3,24 @@
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { accentColor as accentFill, profile, RESUME_URL, TOOL_COLORS } from "@/lib/data";
-import { pageContext, pageFacts, pageTitle } from "@/lib/graph";
+import { pageAccent, pageContext, pageFacts, pageTitle } from "@/lib/graph";
 import type { AccentKey, ExternalLink, ModalId } from "@/lib/types";
 import { EASE } from "./motion";
 
 /* ── a page: title, context, numbers, content, tools, links ────────────── */
 export function PageShell({
   id,
-  accent,
   tools,
   links,
   children,
 }: {
   id: ModalId;
-  accent: AccentKey;
   tools?: string[];
   links?: ExternalLink[];
   children?: ReactNode;
 }) {
   const facts = pageFacts(id);
+  const accent = pageAccent(id);
   return (
     <div className="page-body mx-auto max-w-[980px] px-5 pb-14 pt-7 sm:px-9 sm:pt-10">
       <h1

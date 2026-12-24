@@ -23,7 +23,6 @@ function RolePage({ index }: { index: number }) {
   return (
     <PageShell
       id={`exp:${index}`}
-      accent="teal"
       tools={e.stack}
       links={e.link && [e.link]}
     >
@@ -46,7 +45,7 @@ function RolePage({ index }: { index: number }) {
 function ProjectPage({ index }: { index: number }) {
   const p = PROJECTS[index];
   return (
-    <PageShell id={`proj:${index}`} accent="amber" tools={p.stack} links={p.links}>
+    <PageShell id={`proj:${index}`} tools={p.stack} links={p.links}>
       <div className="page-cols">
         <Block title="Problem">
           <Prose>{p.problem}</Prose>
@@ -67,7 +66,7 @@ function ProjectPage({ index }: { index: number }) {
 /* ── skills ────────────────────────────────────────────────────────────── */
 function SkillsPage() {
   return (
-    <PageShell id="skills" accent="teal">
+    <PageShell id="skills">
       <div className="page-tiles">
         {SKILLS.map((d) => {
           const c = `var(--c-accent-${d.accent || "teal"})`;
@@ -97,13 +96,13 @@ function SkillsPage() {
 
 function SkillPage({ index }: { index: number }) {
   const d = SKILLS[index];
-  return <PageShell id={`skill:${index}`} accent={d.accent || "teal"} tools={d.tools} />;
+  return <PageShell id={`skill:${index}`} tools={d.tools} />;
 }
 
 /* ── education ─────────────────────────────────────────────────────────── */
 function EducationPage() {
   return (
-    <PageShell id="education" accent="blue">
+    <PageShell id="education">
       {EDUCATION.map((ed) => (
         <section key={ed.school} className="border-b border-line pb-8 last:border-0 last:pb-0">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -135,7 +134,7 @@ function EducationPage() {
 /* ── certificates ──────────────────────────────────────────────────────── */
 function CertificatesPage() {
   return (
-    <PageShell id="certificates" accent="amber">
+    <PageShell id="certificates">
       <ul className="flex flex-col gap-3">
         {CERTIFICATES.map((c) => {
           const card = "block border border-line bg-card px-[17px] py-[15px] no-underline";
@@ -185,7 +184,7 @@ function ContactPage({ accent }: { accent: string }) {
     { tag: "in", value: profile.linkedin, href: `https://${profile.linkedin}` },
   ];
   return (
-    <PageShell id="contact" accent="green">
+    <PageShell id="contact">
       <div>
         <StatusPill />
       </div>
@@ -344,7 +343,7 @@ function GalleryPage() {
   useEffect(() => setPhotos(shuffle(PHOTOS)), []);
 
   return (
-    <PageShell id="gallery" accent="violet">
+    <PageShell id="gallery">
       <div>
         <Prose>
           What I shoot when I&apos;m away from the keyboard. Same instinct as the

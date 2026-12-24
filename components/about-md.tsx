@@ -7,7 +7,7 @@ import { Block, PageShell, Prose, Tools } from "./ui";
 
 export default function AboutMd() {
   return (
-    <PageShell id="about" accent="blue">
+    <PageShell id="about">
       <Block title="Summary">
         <div className="flex flex-col gap-3">
           {readme.summary.map((para) => (

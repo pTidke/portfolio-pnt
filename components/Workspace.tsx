@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import type { JumpItem, ModalId, SectionId, ViewId } from "@/lib/types";
 import { accentColor, profile, PROJECTS } from "@/lib/data";
-import { modalLabel, modalNav } from "@/lib/graph";
-import { fromHash, toHash, type Place } from "@/lib/route";
+import { modalLabel, modalNav, type NavKey } from "@/lib/graph";
+import { closeOf, fromHash, placeFor, toHash, type Place } from "@/lib/route";
 import {
   WindowChrome,
   FileTree,
@@ -13,9 +13,10 @@ import {
   MobileTopBar,
   MobileAskBar,
 } from "./chrome";
-import NavHeader, { type NavKey } from "./nav";
+import NavHeader from "./nav";
 import Dag from "./dag";
-import Modal from "./modal";
+import PageView from "./page-view";
+import { usePlace } from "./use-place";
 import { Section } from "./sections";
 import CommandPalette from "./palette";
 import MobileLineage from "./mobile-lineage";
@@ -56,14 +57,8 @@ function scrollToPlace(place: Place, smooth: boolean) {
   el.focus({ preventScroll: true });
 }
 
-/* Keep Next's own router fields when writing history entries. */
-type Entry = { place?: Place; opened?: boolean } | null;
-const urlFor = (place: Place) =>
-  toHash(place) || window.location.pathname + window.location.search;
-
 export default function Workspace() {
-  const [place, setPlace] = useState<Place>({ view: "overview", modal: null });
-  const placeRef = useRef(place);
+  const { place, ready, go } = usePlace();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const paletteRef = useRef(false);
   const [paletteMode, setPaletteMode] = useState<"jump" | "ask">("jump");
@@ -79,38 +74,6 @@ export default function Workspace() {
     paletteRef.current = paletteOpen;
   }, [paletteOpen]);
 
-  const show = useCallback((next: Place) => {
-    placeRef.current = next;
-    setPlace(next);
-  }, []);
-
-  /* One history entry per view, and one while a dialog is open. Closing a dialog
-     goes back over its own entry, so the browser's back button never reopens it. */
-  const go = useCallback(
-    (next: Place) => {
-      const cur = placeRef.current;
-      if (cur.view === next.view && cur.modal === next.modal) return;
-      const entry = window.history.state as Entry;
-      show(next);
-      if (cur.modal && !next.modal && cur.view === next.view && entry?.opened) {
-        window.history.back();
-      } else if (cur.modal) {
-        window.history.replaceState(
-          { place: next, opened: Boolean(next.modal && entry?.opened) },
-          "",
-          urlFor(next),
-        );
-      } else {
-        window.history.pushState(
-          { place: next, opened: Boolean(next.modal) },
-          "",
-          urlFor(next),
-        );
-      }
-    },
-    [show],
-  );
-
   useEffect(() => {
     setMounted(true);
     setVw(window.innerWidth);
@@ -122,15 +85,12 @@ export default function Workspace() {
     }
 
     const arrived = fromHash(window.location.hash);
-    show(arrived);
     if (window.innerWidth < MOBILE_BELOW) {
       // wait for the phone layout to replace the server-rendered one
       setTimeout(() => scrollToPlace(arrived, false), 60);
     }
 
     const onResize = () => setVw(window.innerWidth);
-    const onPop = () =>
-      show((window.history.state as Entry)?.place ?? fromHash(window.location.hash));
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -139,34 +99,32 @@ export default function Workspace() {
       } else if (e.key === "Escape") {
         // only the topmost layer closes
         if (paletteRef.current) setPaletteOpen(false);
-        else go({ ...placeRef.current, modal: null });
+        else go(closeOf);
       }
     };
     window.addEventListener("resize", onResize);
-    window.addEventListener("popstate", onPop);
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("popstate", onPop);
       window.removeEventListener("keydown", onKey);
     };
-  }, [go, show]);
+  }, [go]);
 
   const goHome = useCallback(() => go({ view: "overview", modal: null }), [go]);
   const expand = useCallback((v: ViewId) => go({ view: v, modal: null }), [go]);
   const openModal = useCallback(
-    (m: ModalId) => go({ view: placeRef.current.view, modal: m }),
+    (m: ModalId) => go((at) => placeFor(m, at.view)),
     [go],
   );
   const closeModal = useCallback(
-    () => go({ view: placeRef.current.view, modal: null }),
+    () => go(closeOf),
     [go],
   );
 
   const onNav = useCallback(
     (key: NavKey) => {
-      if (key === "experience" || key === "projects") expand(key);
-      else openModal(key);
+      if (key === "contact") openModal(key);
+      else expand(key);
     },
     [expand, openModal],
   );
@@ -189,7 +147,7 @@ export default function Workspace() {
 
   /* On a phone every section is already on the page, so "open" means "scroll to". */
   const scrollMobile = useCallback((next: Place) => {
-    window.history.replaceState(window.history.state, "", urlFor(next));
+    window.history.replaceState(window.history.state, "", toHash(next) || "/");
     scrollToPlace(next, true);
   }, []);
 
@@ -215,8 +173,6 @@ export default function Workspace() {
     requestAnimationFrame(() => scrollMobile(next));
   }, [paletteOpen, scrollMobile]);
 
-  const dialogOpen = !mobile && modal !== null;
-
   return (
     <>
       <AnimatePresence>
@@ -225,7 +181,7 @@ export default function Workspace() {
 
       <div
         data-ready={mounted || undefined}
-        inert={paletteOpen || dialogOpen}
+        inert={paletteOpen}
         className={
           "shell mx-auto flex w-full max-w-[1480px] flex-col border border-line-mid bg-window " +
           (mobile ? "overflow-clip" : "overflow-hidden")
@@ -273,7 +229,7 @@ export default function Workspace() {
               "outline-none " +
               (mobile
                 ? "bg-window"
-                : "dot-grid min-w-0 flex-1 overflow-y-auto bg-window")
+                : "relative min-w-0 flex-1 overflow-hidden bg-window")
             }
           >
             {mobile ? (
@@ -292,10 +248,17 @@ export default function Workspace() {
               </>
             ) : (
               <>
-                <h1 className="sr-only">
-                  {profile.name}, {profile.title}
-                </h1>
-                <Dag view={view} onExpand={expand} onModal={openModal} onHome={goHome} />
+                <div
+                  data-graph
+                  inert={modal !== null}
+                  className="dot-grid absolute inset-0 overflow-y-auto"
+                >
+                  <h1 className="sr-only">
+                    {profile.name}, {profile.title}
+                  </h1>
+                  <Dag view={view} onExpand={expand} onModal={openModal} onHome={goHome} />
+                </div>
+                {ready && <PageView place={place} accent={ACCENT} onClose={closeModal} />}
               </>
             )}
           </main>
@@ -307,10 +270,6 @@ export default function Workspace() {
           <ConsoleDock onAsk={openAsk} onJump={openJump} />
         )}
       </div>
-
-      {!mobile && (
-        <Modal id={modal} accent={ACCENT} inert={paletteOpen} onClose={closeModal} />
-      )}
 
       <CommandPalette
         open={paletteOpen}

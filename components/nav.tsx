@@ -1,26 +1,12 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { VIEW_LABEL } from "@/lib/graph";
+import { VIEW_LABEL, type NavKey } from "@/lib/graph";
 import { RESUME_URL } from "@/lib/data";
 import type { ViewId } from "@/lib/types";
 import { EASE } from "./motion";
 
-export type NavKey =
-  | "about"
-  | "education"
-  | "experience"
-  | "projects"
-  | "skills"
-  | "contact";
-
-const LINKS: { key: NavKey; label: string }[] = [
-  { key: "about", label: "about" },
-  { key: "education", label: "education" },
-  { key: "experience", label: "experience" },
-  { key: "projects", label: "projects" },
-  { key: "skills", label: "skills" },
-];
+const LINKS: NavKey[] = ["experience", "projects", "about", "contact"];
 
 export default function NavHeader({
   view,
@@ -41,7 +27,7 @@ export default function NavHeader({
     { label: "src.prajwal", onClick: onHome },
   ];
   if (view === "overview") {
-    crumbs.push({ label: "lineage" });
+    crumbs.push({ label: VIEW_LABEL.overview });
   } else {
     crumbs.push({ label: VIEW_LABEL[view], onClick: () => onNav(view as NavKey) });
   }
@@ -79,16 +65,16 @@ export default function NavHeader({
       {/* nav links + actions */}
       <div className="ml-auto flex items-center gap-1 font-mono text-[12px]">
         {LINKS.map((l) => {
-          const on = activeNav === l.key;
+          const on = activeNav === l;
           return (
             <button
-              key={l.key}
-              onClick={() => onNav(l.key)}
+              key={l}
+              onClick={() => onNav(l)}
               aria-current={on || undefined}
               className="relative px-[10px] py-[5px] transition-colors"
               style={{ color: on ? "var(--c-ink)" : "var(--c-ink-ghost)" }}
             >
-              {l.label}
+              {l}
               {on && (
                 <motion.span
                   layoutId="nav-underline"
@@ -100,15 +86,6 @@ export default function NavHeader({
             </button>
           );
         })}
-        <span className="mx-1 h-4 w-px bg-line-mid" />
-        <button
-          onClick={() => onNav("contact")}
-          aria-current={activeNav === "contact" || undefined}
-          className="px-[10px] py-[5px] transition-colors"
-          style={{ color: activeNav === "contact" ? "var(--c-ink)" : "var(--c-ink-ghost)" }}
-        >
-          contact
-        </button>
         <span className="mx-1 h-4 w-px bg-line-mid" />
         <motion.a
           href={RESUME_URL}
