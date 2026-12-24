@@ -18,6 +18,8 @@ export interface Pace {
   fill: number;
 }
 export const OPENING: Pace = { lead: 0.26, gap: 0.19, fill: 0.52 };
+export const SECTION = { lead: 0.23, gap: 0.045, fill: 0.3, move: 0.46 };
+export const PAGE = { open: 0.52, close: 0.38, fade: 0.18 };
 
 /** How long a pulse takes to run down a line of this many pixels. */
 export const pulseTime = (px: number) => Math.max(0.24, px / 1150);
@@ -27,6 +29,9 @@ export interface Playing {
   /** ends it at once, in the finished state */
   stop: () => void;
 }
+
+export const calm = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The one way to start a scripted animation. With reduced motion it does
  *  nothing and resolves at once. Times are in seconds. */
@@ -40,8 +45,7 @@ export function play(
     fill?: FillMode;
   },
 ): Playing {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-    return { finished: Promise.resolve(), stop: () => {} };
+  if (calm()) return { finished: Promise.resolve(), stop: () => {} };
   const run = el.animate(keyframes, {
     duration: duration * 1000,
     delay: delay * 1000,

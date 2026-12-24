@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { TREE, accentColor, BUILD, RESUME_URL, WINDOW_LIGHTS } from "@/lib/data";
 import type { ModalId, TreeNode } from "@/lib/types";
-import { EASE } from "./motion";
 import ThemeToggle from "./theme-toggle";
 
 /* ── window title bar (desktop) ────────────────────────────────────────── */
@@ -114,19 +112,7 @@ export function FileTree({
             </span>
             <span className="truncate">{node.label}</span>
           </button>
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2, ease: EASE }}
-                className="overflow-hidden"
-              >
-                {node.children.map((c) => renderNode(c, depth + 1))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {open && node.children.map((c) => renderNode(c, depth + 1))}
         </div>
       );
     }

@@ -116,7 +116,7 @@ export default function Workspace() {
             tabIndex={-1}
             className="relative min-w-0 flex-1 overflow-hidden bg-window outline-none"
           >
-            <Lineage place={place} onGo={go} onPassed={setPassed} />
+            <Lineage place={place} ready={ready} onGo={go} onPassed={setPassed} />
             {ready && <PageView place={place} accent={ACCENT} onClose={closePage} />}
           </main>
         </div>

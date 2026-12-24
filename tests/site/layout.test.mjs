@@ -88,6 +88,13 @@ describe("layout", { concurrency: 4 }, () => {
     assert.deepEqual([await list.isVisible(), await menu.isVisible()], [false, true]);
   });
 
+  it("the theme button says the same on both sets of bars", { w: 1100 }, async (p) => {
+    await p.getByRole("button", { name: /^dark theme/ }).click();
+    await p.getByRole("button", { name: /^light theme/ }).waitFor();
+    await p.setViewportSize({ width: 800, height: 800 });
+    await p.getByRole("button", { name: /^light theme/ }).waitFor();
+  });
+
   for (const [w, least] of [[390, 44], [1440, 24]])
     for (const hash of ["", "#projects", "#projects/ragnaroq", "#contact", "#certificates"])
       it(`${w}px ${hash || "home"}: targets are at least ${least} px and text at least 11 px`, { w, hash, touch: w < 700 }, async (p) => {

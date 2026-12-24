@@ -56,6 +56,7 @@ export function NodeBox({
   role,
   state = "lit",
   onOpen,
+  onPoint,
 }: {
   node: GNode;
   id: string;
@@ -63,6 +64,8 @@ export function NodeBox({
   /** `waiting` until the data has reached it */
   state?: "waiting" | "lit";
   onOpen: () => void;
+  /** the pointer or the keyboard has come to this box */
+  onPoint?: (by: "pointer" | "keyboard") => void;
 }) {
   const item = role === "item";
   return (
@@ -71,6 +74,8 @@ export function NodeBox({
       data-state={state}
       data-parent={role === "parent" || undefined}
       onClick={onOpen}
+      onPointerEnter={(e) => e.pointerType !== "touch" && onPoint?.("pointer")}
+      onFocus={(e) => e.currentTarget.matches(":focus-visible") && onPoint?.("keyboard")}
       className={
         "node relative block w-full border bg-chrome text-left transition-colors duration-150 " +
         (item ? "node-item" : "px-[18px] py-[15px]")
@@ -94,13 +99,14 @@ export function NodeBox({
           {node.title}
         </span>
         {!item && (
-          <span className="node-go ml-auto flex-none font-mono text-[12px] text-ink-low">
+          <span data-go className="node-go ml-auto flex-none font-mono text-[12px] text-ink-low">
             {role === "parent" ? "← back" : "open →"}
           </span>
         )}
       </span>
       {role !== "parent" && node.detail && (
         <span
+          data-detail
           className={
             "block pl-[20px] text-ink-muted " +
             (item ? "text-[13px] leading-[1.45]" : "mt-[3px] text-[14px] leading-[1.5]")
@@ -110,7 +116,7 @@ export function NodeBox({
         </span>
       )}
       {role === "main" && (
-        <span className="node-facts mt-[11px] flex flex-wrap pl-[20px]">
+        <span data-detail className="node-facts mt-[11px] flex flex-wrap pl-[20px]">
           {node.facts.map((f) => (
             <Figure key={f.label} fact={f} />
           ))}

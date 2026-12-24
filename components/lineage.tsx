@@ -1,17 +1,120 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { accentColor, BUILD, profile, readme } from "@/lib/data";
 import { MAINS, SUB, mainFor } from "@/lib/graph";
-import { closeOf, placeFor, type Place } from "@/lib/route";
+import { closeOf, placeFor, samePlace, type Place } from "@/lib/route";
+import type { ViewId } from "@/lib/types";
 import { Lines, type LinesHandle } from "./lines";
-import { OPENING, type Pace, type Playing } from "./motion";
+import { copyOf, ghost, outline, shift, spotOf, STILL, textSpot, type Copy, type Spot, type TextSpot } from "./morph";
+import { calm, OPENING, play, SECTION, type Pace, type Playing } from "./motion";
 import { findBox, lightUp, NodeBox } from "./node-box";
 import { ResumeButton } from "./ui";
 
+type Section = Exclude<ViewId, "overview">;
 const NONE: ReadonlySet<string> = new Set();
 const GHOST =
   "inline-flex min-h-[44px] items-center border border-line-mid bg-window px-4 font-mono text-[12.5px] text-ink-soft no-underline transition-colors hover:border-line-hover hover:text-ink-bright";
+
+/** The screen just before a move: what will travel, and copies of what leaves. */
+interface Before {
+  name: TextSpot;
+  role: TextSpot;
+  boxes: Map<string, Copy>;
+  parent: Spot | null;
+  extras: Copy[];
+}
+const all = (root: HTMLElement, sel: string) => [...root.querySelectorAll<HTMLElement>(sel)];
+const NAME = "[data-name]";
+const ROLE = "[data-role]";
+
+function lookBefore(root: HTMLElement): Before {
+  const parent = root.querySelector("[data-parent]");
+  return {
+    name: textSpot(root.querySelector(NAME)!),
+    role: textSpot(root.querySelector(ROLE)!),
+    boxes: new Map(
+      all(root, "[data-box]").map((el) => [
+        el.dataset.parent === undefined ? el.dataset.box! : "parent",
+        copyOf(el),
+      ]),
+    ),
+    parent: parent && spotOf(parent),
+    // on a wide window some of these are not shown at all
+    extras: all(root, "[data-extra]").filter((el) => el.offsetWidth > 0).map(copyOf),
+  };
+}
+
+/** Moves the graph from one view to another: the opened box travels to the left
+ *  and the name to its corner, or both come back; the rest fades. */
+function moveBetween(root: HTMLElement, layer: HTMLElement, from: ViewId, to: ViewId, old: Before) {
+  const playing: Playing[] = [];
+  const fadeIn = (el: Element, delay: number, duration = 0.2) =>
+    playing.push(play(el, [{ opacity: 0 }, { opacity: 1 }], { duration, delay }));
+  const goingHome = to === "overview";
+  const parent = root.querySelector<HTMLElement>("[data-parent]");
+  // the box both screens share; between two sections there is none
+  const shared = goingHome ? mainFor(from as Section) : from === "overview" ? mainFor(to) : null;
+  const hero = shared && (goingHome ? findBox(shared.id, root) : parent);
+  const start = shared && (goingHome ? old.parent : old.boxes.get(shared.id)?.spot);
+
+  for (const [id, box] of old.boxes) {
+    if (shared && id === (goingHome ? "parent" : shared.id)) box.copy.dataset.ghost = "";
+    playing.push(ghost(layer, box, 0.15));
+  }
+  for (const extra of old.extras) playing.push(ghost(layer, extra, 0.15));
+
+  if (hero && start) {
+    const end = spotOf(hero);
+    playing.push(
+      play(hero, [{ transform: `translate(${start.x - end.x}px, ${start.y - end.y}px)` }, { transform: "translate(0px, 0px)" }], { duration: SECTION.move }),
+      // the outline below stands in for the box's own until it has arrived
+      play(hero, Array(2).fill({ zIndex: 2, borderColor: "transparent", backgroundColor: "transparent" }), { duration: SECTION.move }),
+      ...outline(layer, start, end, {
+        accent: accentColor[shared.accent],
+        panel: true,
+        duration: SECTION.move,
+        fade: { delay: SECTION.move, duration: 0.15 },
+      }),
+    );
+    for (const el of all(hero, "[data-detail], [data-go]")) fadeIn(el, 0.16, 0.3);
+    for (const pair of [[NAME, old.name], [ROLE, old.role]] as const) {
+      const el = root.querySelector<HTMLElement>(pair[0])!;
+      playing.push(
+        play(el, [{ transform: shift(pair[1], textSpot(el)) }, { transform: STILL }], { duration: SECTION.move }),
+      );
+    }
+  } else if (parent) fadeIn(parent, 0.08);
+
+  all(root, "[data-box]:not([data-parent])")
+    .filter((el) => el !== hero)
+    .forEach((el, i) => fadeIn(el, 0.12 + i * 0.02));
+  for (const el of all(root, "[data-extra]")) fadeIn(el, 0.16, 0.3);
+  fadeIn(root.querySelector("[data-lines]")!, 0.2, 0.22);
+  return playing;
+}
+
+/** Runs `before` while the old screen is still there, and `after` once the new
+ *  one is in place but not yet painted. Only a class can do the first. */
+class OnMove extends Component<{
+  place: Place;
+  ready: boolean;
+  before: () => Before;
+  after: (from: Place, old: Before) => void;
+  children: ReactNode;
+}> {
+  getSnapshotBeforeUpdate(was: { place: Place; ready: boolean }) {
+    const { place, before } = this.props;
+    // getting to the first place is no move
+    return !was.ready || samePlace(was.place, place) ? null : before();
+  }
+  componentDidUpdate({ place: was }: { place: Place }, _: unknown, old: Before | null) {
+    if (old) this.props.after(was, old);
+  }
+  render() {
+    return this.props.children;
+  }
+}
 
 /** Sends one pulse down each line; a box lights up when its pulse arrives.
  *  Returns what ends it at once. */
@@ -48,16 +151,21 @@ function sendData(
    markup serves every width; app/globals.css arranges it from the space it has. */
 export default function Lineage({
   place,
+  ready,
   onGo,
   onPassed,
 }: {
   place: Place;
+  /** false until the address has been read */
+  ready: boolean;
   onGo: (move: Place | ((at: Place) => Place)) => void;
   /** how many models the build has passed so far, while the opening plays */
   onPassed: (count: number) => void;
 }) {
   const { view, modal } = place;
+  const area = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const lines = useRef<LinesHandle>(null);
   const [waiting, setWaiting] = useState(NONE);
   const stop = useRef<(() => void) | null>(null);
@@ -81,6 +189,22 @@ export default function Lineage({
     onPassed(BUILD.pass);
   }, [onPassed]);
 
+  /** Lets the data arrive at boxes that wait for it. */
+  const fill = useCallback(
+    (list: string[], pace: Pace, moving: Playing[], onLit?: (index: number) => void) => {
+      setWaiting(new Set(list));
+      const end = sendData(root.current!, lines.current!, list, pace, (i) => {
+        setWaiting((w) => new Set([...w].filter((id) => id !== list[i])));
+        onLit?.(i);
+      });
+      stop.current = () => {
+        end();
+        moving.forEach((m) => m.stop());
+      };
+    },
+    [],
+  );
+
   // The opening. The script in app/layout.tsx has decided whether it plays, and
   // the page was painted with its boxes waiting; take over from there.
   useLayoutEffect(() => {
@@ -90,90 +214,129 @@ export default function Lineage({
     } catch {
       /* private mode: it simply plays again */
     }
-    const all = MAINS.map((m) => m.id);
-    setWaiting(new Set(all));
     onPassed(0);
-    let lit = 0;
-    stop.current = sendData(root.current!, lines.current!, all, OPENING, (i) => {
-      lit += 1;
-      setWaiting((w) => new Set([...w].filter((id) => id !== all[i])));
-      onPassed(MAINS.slice(0, i + 1).reduce((n, m) => n + (m.models ?? 0), 0));
-      if (lit === all.length) stop.current = null;
-    });
+    fill(MAINS.map((m) => m.id), OPENING, [], (i) =>
+      onPassed(MAINS.slice(0, i + 1).reduce((n, m) => n + (m.models ?? 0), 0)),
+    );
 
     // The visitor comes first: anything they do ends it, and still does its job.
     const events = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
     const how = { capture: true, passive: true };
-    events.forEach((e) => window.addEventListener(e, finish, how));
-    return () => {
-      events.forEach((e) => window.removeEventListener(e, finish, how));
+    const end = () => {
+      events.forEach((e) => window.removeEventListener(e, end, how));
       finish();
     };
-  }, [finish, onPassed]);
+    events.forEach((e) => window.addEventListener(e, end, how));
+    return end;
+  }, [fill, finish, onPassed]);
 
-  // Moving on, by whatever means, ends it too.
-  useEffect(() => finish, [view, modal, finish]);
+  useEffect(() => finish, [finish]);
+
+  const before = useCallback(() => lookBefore(root.current!), []);
+  const after = useCallback(
+    (from: Place, old: Before) => {
+      finish();
+      hush(root.current!);
+      const to = place.view;
+      if (from.view === to) return;
+
+      const scroller = area.current!;
+      scroller.scrollTop = 0;
+      if (place.modal) return; // a page covers it
+      const opened = to === "overview" ? findBox(mainFor(from.view as Section).id) : null;
+      if (opened) opened.scrollIntoView({ block: "nearest" });
+      // the box that had focus is gone; its other self takes over
+      if (document.activeElement === document.body)
+        (opened ?? scroller.querySelector<HTMLElement>("[data-parent]"))?.focus({ preventScroll: true });
+
+      if (calm()) return;
+      const moving = moveBetween(root.current!, layer.current!, from.view, to, old);
+      if (to === "overview") stop.current = () => moving.forEach((m) => m.stop());
+      else fill(SUB[to].children.map((n) => n.modal as string), SECTION, moving);
+    },
+    [place, fill, finish],
+  );
+
+  const point = (id: string, by: "pointer" | "keyboard") => {
+    if (by === "pointer" && root.current?.dataset.quiet !== undefined) return;
+    if (!waiting.has(id)) lines.current?.pulse(id);
+  };
 
   return (
-    <div data-graph inert={modal !== null} className="graph-area dot-grid absolute inset-0 overflow-y-auto">
-      <div ref={root} className="graph" data-view={home ? "home" : "section"}>
-        <Lines ref={lines} root={root} ids={ids} waiting={waiting} />
+    <OnMove place={place} ready={ready} before={before} after={after}>
+      <div ref={area} data-graph inert={modal !== null} className="graph-area dot-grid absolute inset-0 overflow-y-auto">
+        <div ref={root} className="graph" data-view={home ? "home" : "section"}>
+          <Lines ref={lines} root={root} ids={ids} waiting={waiting} />
+          <div ref={layer} data-layer aria-hidden inert className="pointer-events-none absolute inset-0 z-[1]" />
 
-        <div data-lead className="graph-lead">
-          <div>
-            <h1 className="graph-name w-max max-w-full origin-top-left font-semibold text-ink-bright">
-              {profile.name}
-            </h1>
-            <p className="graph-role w-max max-w-full origin-top-left">{profile.title}</p>
-            {home && (
-              <>
-                {profile.openToWork && (
-                  <p
-                    data-status
-                    className="mt-[10px] flex items-center gap-[8px] font-mono text-[12.5px] text-accent-green lg:hidden"
-                  >
-                    <span className="dot h-[7px] w-[7px] flex-none" style={{ background: accentColor.green }} />
-                    Open to work · {profile.location}
+          <div data-lead className="graph-lead">
+            <div>
+              <h1 data-name className="graph-name w-max max-w-full origin-top-left font-semibold text-ink-bright">
+                {profile.name}
+              </h1>
+              <p data-role className="graph-role w-max max-w-full origin-top-left">{profile.title}</p>
+              {home && (
+                <>
+                  {profile.openToWork && (
+                    <p
+                      data-extra
+                      data-status
+                      className="mt-[10px] flex items-center gap-[8px] font-mono text-[12.5px] text-accent-green lg:hidden"
+                    >
+                      <span className="dot h-[7px] w-[7px] flex-none" style={{ background: accentColor.green }} />
+                      Open to work · {profile.location}
+                    </p>
+                  )}
+                  <p data-extra className="mt-[14px] max-w-[40ch] text-[16px] leading-[1.55] text-ink-muted">
+                    {readme.tagline}
                   </p>
-                )}
-                <p className="mt-[14px] max-w-[40ch] text-[16px] leading-[1.55] text-ink-muted">
-                  {readme.tagline}
-                </p>
-                <div className="mt-[22px] flex flex-wrap gap-[10px]">
-                  <ResumeButton accent={accentColor.blue} label="Download résumé" large />
-                  <a href={`mailto:${profile.email}`} className={GHOST}>
-                    Email me
-                  </a>
-                  <a href={`https://${profile.linkedin}`} target="_blank" rel="noopener noreferrer" className={GHOST}>
-                    LinkedIn
-                  </a>
-                  <a href={`https://${profile.github}`} target="_blank" rel="noopener noreferrer" className={GHOST}>
-                    GitHub
-                  </a>
-                </div>
-              </>
+                  <div data-extra className="mt-[22px] flex flex-wrap gap-[10px]">
+                    <ResumeButton accent={accentColor.blue} label="Download résumé" large />
+                    <a href={`mailto:${profile.email}`} className={GHOST}>
+                      Email me
+                    </a>
+                    <a href={`https://${profile.linkedin}`} target="_blank" rel="noopener noreferrer" className={GHOST}>
+                      LinkedIn
+                    </a>
+                    <a href={`https://${profile.github}`} target="_blank" rel="noopener noreferrer" className={GHOST}>
+                      GitHub
+                    </a>
+                  </div>
+                </>
+              )}
+            </div>
+            {parent && (
+              <div className="graph-parent">
+                <NodeBox node={parent} id={parent.id} role="parent" onOpen={() => onGo(closeOf)} />
+              </div>
             )}
           </div>
-          {parent && (
-            <div className="graph-parent">
-              <NodeBox node={parent} id={parent.id} role="parent" onOpen={() => onGo(closeOf)} />
-            </div>
-          )}
-        </div>
 
-        <div className="graph-boxes">
-          {boxes.map((b) => (
-            <NodeBox
-              key={b.id}
-              node={b.node}
-              id={b.id}
-              role={home ? "main" : "item"}
-              state={waiting.has(b.id) ? "waiting" : "lit"}
-              onOpen={() => onGo(b.to)}
-            />
-          ))}
+          <div className="graph-boxes">
+            {boxes.map((b) => (
+              <NodeBox
+                key={b.id}
+                node={b.node}
+                id={b.id}
+                role={home ? "main" : "item"}
+                state={waiting.has(b.id) ? "waiting" : "lit"}
+                onOpen={() => onGo(b.to)}
+                onPoint={(by) => point(b.id, by)}
+              />
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </OnMove>
   );
+}
+
+/** A box that lands under a resting pointer shows no highlight until the pointer
+ *  moves. It can be clicked all the same. */
+function hush(root: HTMLElement) {
+  root.dataset.quiet = "";
+  window.addEventListener("pointermove", () => delete root.dataset.quiet, {
+    once: true,
+    capture: true,
+  });
 }

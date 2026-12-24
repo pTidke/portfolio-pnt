@@ -1,60 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { EASE } from "./motion";
+import { useRef, useSyncExternalStore } from "react";
+import { play } from "./motion";
 
 type Theme = "dark" | "light";
 
-function current(): Theme {
-  if (typeof document === "undefined") return "dark";
-  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+/* The theme lives on <html>, where the script in app/layout.tsx puts it before
+   the first paint. The page has two of these buttons, one per set of bars. */
+const root = () => document.documentElement;
+const read = (): Theme => (root().dataset.theme === "light" ? "light" : "dark");
+function watch(changed: () => void) {
+  const observer = new MutationObserver(changed);
+  observer.observe(root(), { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
 }
 
 export default function ThemeToggle({ compact }: { compact?: boolean }) {
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setTheme(current());
-  }, []);
+  const theme = useSyncExternalStore(watch, read, () => "dark" as Theme);
+  const other: Theme = theme === "light" ? "dark" : "light";
+  const icon = useRef<HTMLSpanElement>(null);
 
   function toggle() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
+    root().dataset.theme = other;
     try {
-      localStorage.setItem("theme", next);
+      localStorage.setItem("theme", other);
     } catch {
       /* private mode — ignore */
     }
+    if (icon.current)
+      play(
+        icon.current,
+        [
+          { transform: "rotate(-90deg)", opacity: 0 },
+          { transform: "rotate(0deg)", opacity: 1 },
+        ],
+        { duration: 0.25 },
+      );
   }
-
-  // Render the dark default until mounted so SSR + first paint stay consistent.
-  const label = mounted && theme === "light" ? "light" : "dark";
-  const icon = mounted && theme === "light" ? "☀" : "☾";
 
   return (
     <button
       onClick={toggle}
-      aria-label={`${label} theme, switch to ${label === "light" ? "dark" : "light"}`}
-      title={`theme: ${label}`}
+      aria-label={`${theme} theme, switch to ${other}`}
+      title={`theme: ${theme}`}
       className={
         "flex items-center gap-[6px] border border-line-mid font-mono text-ink-muted transition-colors hover:text-ink " +
         (compact ? "h-11 w-11 flex-none justify-center text-[15px]" : "px-[10px] py-[5px] text-[11px]")
       }
     >
-      <motion.span
-        key={icon}
-        initial={{ rotate: -90, opacity: 0 }}
-        animate={{ rotate: 0, opacity: 1 }}
-        transition={{ duration: 0.25, ease: EASE }}
-        className="inline-block leading-none"
-      >
-        {icon}
-      </motion.span>
-      {!compact && <span>{label}</span>}
+      <span ref={icon} className="inline-block leading-none">
+        {theme === "light" ? "☀" : "☾"}
+      </span>
+      {!compact && <span>{theme}</span>}
     </button>
   );
 }
