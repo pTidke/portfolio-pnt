@@ -1,8 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { readme } from "@/lib/data";
-import { EASE } from "./motion";
 import { Block, PageShell, Prose, Tools } from "./ui";
 
 export default function AboutMd() {
@@ -36,17 +34,14 @@ export default function AboutMd() {
       <Block title="Links">
         <div className="mt-[10px] flex flex-wrap gap-[10px]">
           {readme.links.map((l) => (
-            <motion.a
+            <a
               key={l.label}
               href={l.href}
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              transition={{ duration: 0.18, ease: EASE }}
-              className="flex min-h-[44px] items-center gap-[9px] border border-line-mid bg-card px-[15px] py-[11px] font-mono text-[13px] no-underline transition-colors hover:border-line-hover"
+              className="lift flex min-h-[44px] items-center gap-[9px] border border-line-mid bg-card px-[15px] py-[11px] font-mono text-[13px] no-underline hover:border-line-hover"
             >
               <span className="text-ink-muted">{l.icon}</span>
               <span className="text-ink-soft">{l.label}</span>
-            </motion.a>
+            </a>
           ))}
         </div>
       </Block>

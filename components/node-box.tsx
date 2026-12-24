@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
 import { accentColor } from "@/lib/data";
 import type { Fact, GNode } from "@/lib/types";
 import { play, type Playing } from "./motion";
@@ -56,6 +56,7 @@ export function lightUp(box: HTMLElement, fill: number) {
 export function NodeBox({
   node,
   id,
+  href,
   role,
   state = "lit",
   onOpen,
@@ -63,6 +64,9 @@ export function NodeBox({
 }: {
   node: GNode;
   id: string;
+  /** Its address. With one it is a link, so a tap works before the scripts are
+   *  there, and it can be opened in a new tab. */
+  href?: string;
   role: BoxRole;
   /** `waiting` until the data has reached it */
   state?: "waiting" | "lit";
@@ -71,21 +75,28 @@ export function NodeBox({
   onPoint?: (by: "pointer" | "keyboard") => void;
 }) {
   const item = role === "item";
+  const Box = href ? "a" : "button";
   return (
-    <button
+    <Box
+      href={href}
+      draggable={false}
       data-box={id}
       data-state={state}
       data-parent={role === "parent" || undefined}
-      onClick={onOpen}
-      onPointerEnter={(e) => e.pointerType !== "touch" && onPoint?.("pointer")}
-      onFocus={(e) => {
+      onClick={(e: MouseEvent) => {
+        if (href && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+        e.preventDefault();
+        onOpen();
+      }}
+      onPointerEnter={(e: PointerEvent) => e.pointerType !== "touch" && onPoint?.("pointer")}
+      onFocus={(e: FocusEvent<HTMLElement>) => {
         // tabbed to, not handed back by a page or panel that has closed
         const from = e.relatedTarget;
         if (from && !from.closest("[data-page], [role=dialog]") && e.currentTarget.matches(":focus-visible"))
           onPoint?.("keyboard");
       }}
       className={
-        "node relative block w-full border bg-chrome text-left transition-colors duration-150 " +
+        "node relative block w-full border bg-chrome text-left no-underline transition-colors duration-150 " +
         (item ? "node-item" : "px-[18px] py-[15px]") +
         (role === "parent" ? " node-parent" : "")
       }
@@ -134,7 +145,7 @@ export function NodeBox({
       {item && node.facts[0] && <Figure fact={node.facts[0]} aside />}
       <span data-wash aria-hidden className="node-wash" />
       <span data-ring aria-hidden className="node-ring" />
-    </button>
+    </Box>
   );
 }
 

@@ -16,7 +16,7 @@ npm run build    # production build
 list, addresses and item counts are all derived from it.
 
 - `profile`: name, title, status, location, links
-- `readme`: the About card
+- `readme`: the About me page; its `tagline` is the sentence under the name
 - `EXPERIENCE`: one entry per role. `company` is the employer; add `client` when
   the work was delivered to someone else. `highlight` is the number on its box.
 - `HEADLINES`: the three numbers on the Experience box on the home screen

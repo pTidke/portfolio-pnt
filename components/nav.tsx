@@ -1,10 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useLayoutEffect, useRef } from "react";
 import { VIEW_LABEL, type NavKey } from "@/lib/graph";
 import { RESUME_URL } from "@/lib/data";
 import type { ViewId } from "@/lib/types";
-import { EASE } from "./motion";
+import { play } from "./motion";
 
 const LINKS: NavKey[] = ["experience", "projects", "about", "contact"];
 
@@ -33,8 +33,31 @@ export default function NavHeader({
   }
   if (modalLabel) crumbs.push({ label: modalLabel });
 
+  // the line under the current link slides over from the one before it
+  const root = useRef<HTMLElement>(null);
+  const last = useRef(activeNav);
+  useLayoutEffect(() => {
+    const place = (key: NavKey | null) =>
+      root.current!.querySelector(`[data-link="${key}"]`)?.getBoundingClientRect();
+    const from = place(last.current);
+    const to = place(activeNav);
+    last.current = activeNav;
+    const line = root.current!.querySelector("[data-underline]");
+    if (!line || !from || !to?.width || from.x === to.x) return;
+    const inset = 16; // the line is this much shorter than its link
+    play(
+      line,
+      [
+        { transform: `translateX(${from.x - to.x}px) scaleX(${(from.width - inset) / (to.width - inset)})` },
+        { transform: "translateX(0px) scaleX(1)" },
+      ],
+      { duration: 0.25 },
+    );
+  }, [activeNav]);
+
   return (
     <nav
+      ref={root}
       aria-label="Main"
       className="flex flex-none flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-panel px-4 py-[10px]"
     >
@@ -69,6 +92,7 @@ export default function NavHeader({
           return (
             <button
               key={l}
+              data-link={l}
               onClick={() => onNav(l)}
               aria-current={on || undefined}
               className="relative px-[10px] py-[5px] transition-colors"
@@ -76,29 +100,26 @@ export default function NavHeader({
             >
               {l}
               {on && (
-                <motion.span
-                  layoutId="nav-underline"
-                  className="absolute inset-x-[8px] -bottom-[1px] h-[2px]"
+                <span
+                  data-underline
+                  className="absolute inset-x-[8px] -bottom-[1px] h-[2px] origin-left"
                   style={{ background: accent }}
-                  transition={{ duration: 0.25, ease: EASE }}
                 />
               )}
             </button>
           );
         })}
         <span className="mx-1 h-4 w-px bg-line-mid" />
-        <motion.a
+        <a
           href={RESUME_URL}
           download
           target="_blank"
           rel="noopener noreferrer"
-          whileHover={{ y: -1 }}
-          whileTap={{ scale: 0.97 }}
-          className="ml-1 flex items-center font-bold"
+          className="lift ml-1 flex items-center font-bold"
           style={{ background: accent, color: "var(--c-on-accent)", padding: "5px 12px" }}
         >
           ↓ resume.pdf
-        </motion.a>
+        </a>
       </div>
     </nav>
   );

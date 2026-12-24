@@ -42,7 +42,7 @@ export default function PageView({
     const id = boxOf(was);
     const back =
       (id && findBox(id)) || (opener.current?.isConnected ? opener.current : null);
-    (back ?? document.querySelector<HTMLElement>("[data-graph] button"))?.focus({
+    (back ?? document.querySelector<HTMLElement>("[data-graph] [data-box]"))?.focus({
       preventScroll: true,
     });
   }, [place, modal]);
@@ -94,7 +94,9 @@ function Page({
     const el = ref.current!;
     if (present) {
       const from = document.activeElement as HTMLElement | null;
-      if (from && !from.closest("[data-page], [role=dialog]")) onOpen(from);
+      // Safari gives a clicked button no focus, and a shared link has no opener
+      if (!from?.closest("[data-page], [role=dialog]"))
+        onOpen(from === document.body ? null : from);
       el.focus({ preventScroll: true });
     }
 

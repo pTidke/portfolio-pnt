@@ -1,11 +1,9 @@
 "use client";
 
-import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { accentColor as accentFill, profile, RESUME_URL, TOOL_COLORS } from "@/lib/data";
 import { pageAccent, pageContext, pageFacts, pageTitle } from "@/lib/graph";
 import type { AccentKey, ExternalLink, ModalId } from "@/lib/types";
-import { EASE } from "./motion";
 
 /* ── a page: title, context, numbers, content, tools, links ────────────── */
 export function PageShell({
@@ -130,18 +128,15 @@ const LINK_GLYPH: Record<NonNullable<ExternalLink["kind"]>, string> = {
 
 function ExtLink({ link, accent }: { link: ExternalLink; accent?: AccentKey }) {
   return (
-    <motion.a
+    <a
       href={link.href}
       target="_blank"
       rel="noopener noreferrer"
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ duration: 0.18, ease: EASE }}
       className={
-        "inline-flex min-h-[44px] items-center gap-[8px] px-[16px] font-mono text-[13px] no-underline " +
+        "lift inline-flex min-h-[44px] items-center gap-[8px] px-[16px] font-mono text-[13px] no-underline " +
         (accent
           ? "font-bold"
-          : "border border-line-mid bg-card text-ink-muted transition-colors hover:border-line-hover hover:text-ink")
+          : "border border-line-mid bg-card text-ink-muted hover:border-line-hover hover:text-ink")
       }
       style={
         accent
@@ -151,7 +146,7 @@ function ExtLink({ link, accent }: { link: ExternalLink; accent?: AccentKey }) {
     >
       <span aria-hidden>{LINK_GLYPH[link.kind || "repo"]}</span>
       <span>{link.label}</span>
-    </motion.a>
+    </a>
   );
 }
 
@@ -181,26 +176,18 @@ export function StatusPill() {
 /* ── bordered mono tag/chip ────────────────────────────────────────────── */
 export function Tag({
   children,
-  small,
   color,
 }: {
   children: ReactNode;
-  small?: boolean;
   color?: string;
 }) {
   return (
-    <motion.span
-      whileHover={{ y: -2, borderColor: "var(--c-line-hover)", color: "var(--c-ink-soft)" }}
-      transition={{ duration: 0.18, ease: EASE }}
-      className={
-        small
-          ? "inline-flex items-center gap-[6px] border border-line-mid px-[9px] py-[3px] font-mono text-[11px] text-ink-faint"
-          : "inline-flex items-center gap-[6px] border border-line-mid bg-chrome px-[11px] py-[5px] font-mono text-[12px] text-ink-muted"
-      }
+    <span
+      className="lift inline-flex items-center gap-[6px] border border-line-mid bg-chrome px-[11px] py-[5px] font-mono text-[12px] text-ink-muted hover:border-line-hover hover:text-ink-soft"
     >
       {color && <span className="dot h-[6px] w-[6px] flex-none" style={{ background: color }} />}
       <span>{children}</span>
-    </motion.span>
+    </span>
   );
 }
 
@@ -216,15 +203,12 @@ export function ResumeButton({
   large?: boolean;
 }) {
   return (
-    <motion.a
+    <a
       href={RESUME_URL}
       download
       target="_blank"
       rel="noopener noreferrer"
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ duration: 0.18, ease: EASE }}
-      className="inline-flex cursor-pointer items-center font-mono text-[12.5px] font-bold"
+      className="lift inline-flex cursor-pointer items-center font-mono text-[12.5px] font-bold"
       style={{
         background: accent,
         color: "var(--c-on-accent)",
@@ -233,6 +217,6 @@ export function ResumeButton({
       }}
     >
       {label}
-    </motion.a>
+    </a>
   );
 }

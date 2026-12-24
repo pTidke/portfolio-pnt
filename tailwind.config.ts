@@ -67,13 +67,9 @@ const config: Config = {
           "0%,100%": { opacity: "1" },
           "50%": { opacity: "0" },
         },
-        dash: {
-          to: { strokeDashoffset: "-22" },
-        },
       },
       animation: {
         blink: "blink 1.1s steps(1) infinite",
-        dash: "dash 1s linear infinite",
       },
     },
   },

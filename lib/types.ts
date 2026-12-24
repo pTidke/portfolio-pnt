@@ -4,7 +4,7 @@ export type ProjectId = `p${number}`;
 export type AccentKey = "blue" | "teal" | "amber" | "green" | "violet";
 
 /** A node in the file-explorer tree. A folder has `children`; a leaf opens a
- *  dialog (`modal`). `resume` is the download row. */
+ *  page (`modal`). `resume` is the download row. */
 export interface TreeNode {
   label: string;
   key: string;
@@ -49,7 +49,7 @@ export interface Experience {
   company: string;
   /** who the work was delivered to, when that was not the employer */
   client?: string;
-  /** file name shown in the explorer, breadcrumb and dialog */
+  /** file name shown in the explorer, breadcrumb and page */
   file: string;
   span: string;
   body: string;

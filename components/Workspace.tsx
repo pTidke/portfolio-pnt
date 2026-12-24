@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MotionConfig } from "framer-motion";
+import { domAnimation, LazyMotion, MotionConfig } from "framer-motion";
 import type { JumpItem, ModalId, ViewId } from "@/lib/types";
 import { accentColor, BUILD } from "@/lib/data";
 import { modalLabel, modalNav, type NavKey } from "@/lib/graph";
@@ -21,7 +21,11 @@ import CommandPalette from "./palette";
 
 const ACCENT = accentColor.blue;
 
-/* The window: bars around the graph, and a page over the graph when one is open.
+/* framer-motion only drives the console and keeps a closing page in place, so its
+   small feature set is enough; `strict` guards that. Everything else on the site
+   moves through play() in motion.tsx.
+
+   The window: bars around the graph, and a page over the graph when one is open.
    Both sets of bars are always here; CSS shows the right one for the width. */
 export default function Workspace() {
   const { place, ready, go } = usePlace();
@@ -85,54 +89,56 @@ export default function Workspace() {
   );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        inert={paletteOpen}
-        className="shell mx-auto flex w-full max-w-[1480px] flex-col overflow-hidden border border-line-mid bg-window"
-        style={{ boxShadow: "var(--shadow-window)" }}
-      >
-        <MobileTopBar onHome={goHome} onOpenMenu={openJump} onOpenAsk={openAsk} />
-        <header className="hidden flex-none lg:block">
-          <button
-            onClick={() => mainRef.current?.focus()}
-            className="sr-only font-mono text-[12px] text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[950] focus:bg-panel focus:px-3 focus:py-2"
-          >
-            skip to content
-          </button>
-          <WindowChrome onOpenPalette={openJump} />
-          <NavHeader
-            view={view}
-            modalLabel={modal ? modalLabel(modal) : null}
-            activeNav={activeNav}
-            accent={ACCENT}
-            onHome={goHome}
-            onNav={onNav}
-          />
-        </header>
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <div
+          inert={paletteOpen}
+          className="shell mx-auto flex w-full max-w-[1480px] flex-col overflow-hidden border border-line-mid bg-window"
+          style={{ boxShadow: "var(--shadow-window)" }}
+        >
+          <MobileTopBar onHome={goHome} onOpenMenu={openJump} onOpenAsk={openAsk} />
+          <header className="hidden flex-none lg:block">
+            <button
+              onClick={() => mainRef.current?.focus()}
+              className="sr-only font-mono text-[12px] text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[950] focus:bg-panel focus:px-3 focus:py-2"
+            >
+              skip to content
+            </button>
+            <WindowChrome onOpenPalette={openJump} />
+            <NavHeader
+              view={view}
+              modalLabel={modal ? modalLabel(modal) : null}
+              activeNav={activeNav}
+              accent={ACCENT}
+              onHome={goHome}
+              onNav={onNav}
+            />
+          </header>
 
-        <div className="flex min-h-0 flex-1">
-          <FileTree activeModal={modal} accent={ACCENT} onOpenModal={openPage} />
-          <main
-            ref={mainRef}
-            tabIndex={-1}
-            className="relative min-w-0 flex-1 overflow-hidden bg-window outline-none"
-          >
-            <Lineage place={place} ready={ready} onGo={go} onPassed={setPassed} />
-            {ready && <PageView place={place} accent={ACCENT} onClose={closePage} />}
-          </main>
+          <div className="flex min-h-0 flex-1">
+            <FileTree activeModal={modal} accent={ACCENT} onOpenModal={openPage} />
+            <main
+              ref={mainRef}
+              tabIndex={-1}
+              className="relative min-w-0 flex-1 overflow-hidden bg-window outline-none"
+            >
+              <Lineage place={place} ready={ready} onGo={go} onPassed={setPassed} />
+              {ready && <PageView place={place} accent={ACCENT} onClose={closePage} />}
+            </main>
+          </div>
+
+          <MobileAskBar passed={passed} onOpenPalette={openAsk} />
+          <ConsoleDock passed={passed} onAsk={openAsk} onJump={openJump} />
         </div>
 
-        <MobileAskBar passed={passed} onOpenPalette={openAsk} />
-        <ConsoleDock passed={passed} onAsk={openAsk} onJump={openJump} />
-      </div>
-
-      <CommandPalette
-        open={paletteOpen}
-        initialMode={paletteMode}
-        accent={ACCENT}
-        onClose={closePalette}
-        onJump={onJump}
-      />
-    </MotionConfig>
+        <CommandPalette
+          open={paletteOpen}
+          initialMode={paletteMode}
+          accent={ACCENT}
+          onClose={closePalette}
+          onJump={onJump}
+        />
+      </MotionConfig>
+    </LazyMotion>
   );
 }

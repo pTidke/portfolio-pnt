@@ -24,6 +24,13 @@ function record() {
   };
   requestAnimationFrame(look);
 }
+/** Makes the page think it is in a background tab until told otherwise. */
+function behind() {
+  window.away = true;
+  Object.defineProperty(document, "hidden", { get: () => window.away });
+  Object.defineProperty(document, "visibilityState", { get: () => (window.away ? "hidden" : "visible") });
+}
+const turn = (p, away) => p.evaluate((a) => { window.away = a; document.dispatchEvent(new Event("visibilitychange")); }, away);
 const seen = (p) => p.evaluate(() => window.seen);
 const waiting = (p) => p.locator('[data-state="waiting"]').first().waitFor();
 const done = (p) => p.waitForFunction((n) => window.seen.at(-1)?.lit.length === n[0] && [null, n[1]].includes(window.seen.at(-1).pass), [ORDER.length, BUILD.pass], { timeout: 5000 });
@@ -140,6 +147,65 @@ describe("the opening", { concurrency: 4 }, () => {
     await p.waitForFunction((from) => performance.now() > from + 3000, frames[0].at);
     const last = (await seen(p)).at(-1);
     assert.deepEqual([last.lit, last.pass], [ORDER, BUILD.pass]);
+  });
+
+  for (const lateScripts of [700, 1500, 2100])
+    it(`scripts held back ${lateScripts} ms: every number is there within 3 seconds, and stays`, { lateScripts }, async (p) => {
+      await p.locator("[data-line]").first().waitFor({ state: "attached" });
+      await p.waitForFunction(() => performance.now() > window.seen[0].at + 4200);
+      const frames = await seen(p), from = frames[0].at;
+      const first = frames.findIndex((f) => f.lit.length === ORDER.length);
+      assert.ok(frames[first].at - from <= 3000, `${frames[first].at - from} ms`);
+      const one = frames.find((f) => f.lit.length > 0);
+      assert.ok(one.at - from <= 2200, `the first number after ${one.at - from} ms`);
+      for (const f of frames.slice(first)) assert.deepEqual(f.lit, ORDER);
+      assert.equal(frames.at(-1).pass, BUILD.pass);
+    });
+
+  it("in a background tab it waits until it is looked at", { init: `(${behind})();(${record})()` }, async (p) => {
+    await p.waitForTimeout(2800);
+    assert.deepEqual((await seen(p)).at(-1).lit, []);
+    assert.equal(await p.evaluate(() => sessionStorage.getItem("opened")), null);
+    await turn(p, false);
+    await done(p);
+    const lit = [...new Set((await seen(p)).map((f) => f.lit.length))];
+    assert.deepEqual(lit, [0, 1, 2, 3]);
+  });
+
+  it("looking away halfway finishes it", { init: `(${behind})();window.away=false;(${record})()` }, async (p) => {
+    await waiting(p);
+    await p.waitForTimeout(500);
+    await turn(p, true);
+    await finishedNow(p);
+    await turn(p, false);
+    await p.waitForTimeout(400);
+    await finishedNow(p);
+  });
+
+  it("the count is right whatever order the boxes finish in", {}, async (p) => {
+    await waiting(p);
+    await p.evaluate(async (order) => {
+      const numbers = (id) => document.getAnimations().filter((a) => a.effect.target.matches(`[data-box="${id}"] [data-figure]`));
+      while (!order.every((id) => numbers(id).length)) await new Promise(requestAnimationFrame);
+      for (const id of [...order].reverse()) {
+        numbers(id).forEach((a) => a.finish());
+        await new Promise((r) => setTimeout(r));
+      }
+    }, ORDER);
+    await p.waitForTimeout(800);
+    assert.equal((await seen(p)).at(-1).pass, BUILD.pass);
+  });
+
+  both("a tap before the scripts arrive is not lost", { lateScripts: 900 }, async (p) => {
+    await p.locator('[data-box="experience"]').click({ noWaitAfter: true });
+    assert.equal(await p.locator("[data-line]").count(), 0, "the scripts were not there yet");
+    await p.locator('[data-box="exp:0"]').waitFor();
+    assert.equal(await p.evaluate(() => location.hash), "#experience");
+    await p.waitForTimeout(400);
+    assert.equal((await seen(p)).at(-1).pass, BUILD.pass);
+    await p.goBack();
+    await p.locator('[data-box="projects"]').waitFor();
+    await finishedNow(p);
   });
 
   it("scripts that arrive late do not hide the numbers again", { lateScripts: 3000 }, async (p) => {

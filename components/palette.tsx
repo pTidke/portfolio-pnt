@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m as motion } from "framer-motion";
 import { JUMP_GROUPS, accentColor, ASK_SUGGESTIONS, profile } from "@/lib/data";
 import type { JumpItem } from "@/lib/types";
 import { EASE } from "./motion";

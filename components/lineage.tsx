@@ -3,7 +3,7 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { accentColor, BUILD, profile, readme } from "@/lib/data";
 import { MAINS, SUB, mainFor } from "@/lib/graph";
-import { closeOf, placeFor, samePlace, type Place } from "@/lib/route";
+import { closeOf, placeFor, samePlace, toHash, type Place } from "@/lib/route";
 import type { ViewId } from "@/lib/types";
 import { Lines, type LinesHandle } from "./lines";
 import { copyOf, ghost, outline, shift, spotOf, STILL, textSpot, type Copy, type Spot, type TextSpot } from "./morph";
@@ -221,24 +221,43 @@ export default function Lineage({
   // the page was painted with its boxes waiting; take over from there.
   useLayoutEffect(() => {
     if (document.documentElement.dataset.first !== "opening") return;
-    try {
-      sessionStorage.setItem("opened", "1");
-    } catch {
-      /* private mode: it simply plays again */
-    }
+    // a box was already tapped: its address is read in a moment
+    if (window.location.hash.length > 1) return;
+
+    const list = MAINS.map((m) => m.id);
     onPassed(0);
-    fill(MAINS.map((m) => m.id), OPENING, [], (i) =>
-      onPassed(MAINS.slice(0, i + 1).reduce((n, m) => n + (m.models ?? 0), 0)),
-    );
+    setWaiting(new Set(list));
+    stop.current = () => {};
+    let started = false;
+    let passed = 0;
+    // It plays for someone: in a background tab it waits until it is looked at,
+    // and looking away finishes it.
+    const look = () => {
+      if (document.hidden) {
+        if (started) end();
+        return;
+      }
+      if (started) return;
+      started = true;
+      try {
+        sessionStorage.setItem("opened", "1");
+      } catch {
+        /* private mode: it simply plays again */
+      }
+      fill(list, OPENING, [], (i) => onPassed((passed += MAINS[i].models ?? 0)));
+    };
 
     // The visitor comes first: anything they do ends it, and still does its job.
     const events = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
     const how = { capture: true, passive: true };
     const end = () => {
       events.forEach((e) => window.removeEventListener(e, end, how));
+      document.removeEventListener("visibilitychange", look);
       finish();
     };
     events.forEach((e) => window.addEventListener(e, end, how));
+    document.addEventListener("visibilitychange", look);
+    look();
     return end;
   }, [fill, finish, onPassed]);
 
@@ -330,6 +349,7 @@ export default function Lineage({
                 key={b.id}
                 node={b.node}
                 id={b.id}
+                href={toHash(b.to)}
                 role={home ? "main" : "item"}
                 state={waiting.has(b.id) ? "waiting" : "lit"}
                 onOpen={() => onGo(b.to)}

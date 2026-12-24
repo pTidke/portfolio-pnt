@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import {
   profile,
   EXPERIENCE,
@@ -13,7 +12,6 @@ import {
   TOOL_COLORS,
 } from "@/lib/data";
 import type { ModalId, Photo } from "@/lib/types";
-import { EASE } from "./motion";
 import { Block, Details, PageShell, Prose, ResumeButton, StatusPill, Tag } from "./ui";
 import AboutMd from "./about-md";
 
@@ -155,16 +153,14 @@ function CertificatesPage() {
           return (
             <li key={c.title}>
               {c.href ? (
-                <motion.a
+                <a
                   href={c.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.18, ease: EASE }}
-                  className={card + " transition-colors hover:border-line-hover"}
+                  className={card + " lift hover:border-line-hover"}
                 >
                   {body}
-                </motion.a>
+                </a>
               ) : (
                 <div className={card}>{body}</div>
               )}
@@ -190,17 +186,15 @@ function ContactPage({ accent }: { accent: string }) {
       </div>
       <div className="grid max-w-[640px] grid-cols-1 gap-[10px] sm:grid-cols-2">
         {links.map((l) => (
-          <motion.a
+          <a
             key={l.tag}
             href={l.href}
             {...(l.href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
-            whileHover={{ y: -2 }}
-            transition={{ duration: 0.18, ease: EASE }}
-            className="flex min-h-[48px] items-center gap-[10px] border border-line bg-card px-[15px] py-[13px] no-underline transition-colors hover:border-line-hover"
+            className="lift flex min-h-[48px] items-center gap-[10px] border border-line bg-card px-[15px] py-[13px] no-underline hover:border-line-hover"
           >
             <span className="font-mono text-[12px] text-accent-green">{l.tag}</span>
             <span className="min-w-0 break-words font-mono text-[13px] text-ink-soft">{l.value}</span>
-          </motion.a>
+          </a>
         ))}
       </div>
       <div>
@@ -216,11 +210,9 @@ function ContactPage({ accent }: { accent: string }) {
 function PhotoCard({ p, className, style }: { p: Photo; className?: string; style?: React.CSSProperties }) {
   const exif = p.settings || p.camera;
   return (
-    <motion.div
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.18, ease: EASE }}
+    <div
       style={style}
-      className={`group relative overflow-hidden border border-line bg-inset ${className || ""}`}
+      className={`lift group relative overflow-hidden border border-line bg-inset ${className || ""}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -250,7 +242,7 @@ function PhotoCard({ p, className, style }: { p: Photo; className?: string; styl
           )}
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }
 

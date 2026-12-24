@@ -219,14 +219,14 @@ Precise and restrained. Everything is sharp-cornered and hairline-bordered, and 
 - **Hover / Focus:** `translateY(-2px)`; `scale(0.97)` on tap. 150–180ms, ease-out.
 
 ### Chips / Tags
-- **Style:** `line-mid` hairline border, mono, two sizes — small (bare, `ink-faint`) and standard (on `chrome` fill, `ink-muted`).
+- **Style:** `line-mid` hairline border, mono, `ink-muted` on a `chrome` fill.
 - **State:** hover lifts 2px and shifts border to `line-hover` with text to `ink-soft`.
 
 ### Cards / Containers
 - **Corner Style:** sharp (`0px`).
 - **Background:** `card`; graph boxes use `chrome` on a `line-mid` border.
 - **Shadow Strategy:** none at rest — separated by `line` hairline. (See Elevation.)
-- **Border:** 1px `line`. The single "current role" card takes a *full* `accent-teal` border (never a side-stripe) plus a `● latest` mono marker.
+- **Border:** 1px `line`. A box that is the parent, or is pointed at, takes a *full* border in its accent, never a side-stripe.
 - **Internal Padding:** `15px 17px` typical.
 
 ### Inputs / Fields
@@ -241,7 +241,7 @@ Precise and restrained. Everything is sharp-cornered and hairline-bordered, and 
 
 ### Signature: The Graph
 - **Layout.** From 720px of its own width, the name or the section's box is on the left and the boxes are on the right, joined by lines that bend once. Narrower than that everything stacks and the line runs down the left edge. It is one layout, driven by a container query.
-- **Boxes.** `chrome` fill, `line-mid` border, an accent dot, a title, a line of detail and a number. Pointing at one turns its border to its accent and sends one pulse down its line. The box itself stays still.
+- **Boxes** are links, so they work before the scripts arrive and open in a new tab. `chrome` fill, `line-mid` border, an accent dot, a title, a line of detail and a number. Pointing at one turns its border to its accent and sends one pulse down its line. The box itself stays still.
 - **Lines.** Dashed `line-hover` while waiting, solid `line-lit` once the data has passed, and a short Lineage Blue pulse on the way. No glow.
 - **Waiting.** Before the data arrives a box is readable but quiet: hollow dot, muted title, and room kept for its numbers so that nothing shifts. Screen readers get the numbers at once.
 
@@ -250,7 +250,7 @@ An item opens as a page that fills the graph's area: a bar with the file name an
 
 ### Motion
 All timings are in `components/motion.tsx`, and one easing (`cubic-bezier(0.22, 1, 0.36, 1)`) settles everything.
-- **The opening** plays on a fresh load of the home screen, once per visit, and takes about two seconds. The name, role and buttons can be read and used from the first paint. Any key, click or scroll finishes it. If the scripts are slow, the finished state appears by itself.
+- **The opening** plays on a fresh load of the home screen, once per visit, and takes about two seconds. The name, role and buttons can be read and used from the first paint. Any key, click or scroll finishes it. It only starts if it can be done within three seconds: when the scripts take longer than one, the finished state is shown instead. In a background tab it waits until it is looked at.
 - **Section:** the chosen box travels to become the parent and the items fill in, in about half a second. Going back is the reverse.
 - **Page:** it grows out of its box while its title travels, then its content fades in. Closing is the reverse, and quicker. If the box is not in sight, the page fades in instead.
 - **Interrupting** any of these carries on from where things are on screen.
@@ -274,6 +274,6 @@ All timings are in `components/motion.tsx`, and one easing (`cubic-bezier(0.22, 
 - **Don't** ship **generic SaaS-template / bootcamp-portfolio** moves — stock hero gradients, identical card grids, or a tiny uppercase eyebrow above every section.
 - **Don't** make a visitor wait for an animation before they can read or click, and don't let one repeat.
 - **Don't** put code, model names or build stamps in front of a fact.
-- **Don't** use a `border-left`/`border-right` colored **side-stripe** to emphasize a card. Use a full border + a mono marker (as the "current role" card does).
+- **Don't** use a `border-left`/`border-right` colored **side-stripe** to emphasize a card. Use a full border in its accent (as the section's own box does).
 - **Don't** type an accent hex into a component, and **never** cast a black shadow on the light surface — both are token failures.
 - **Don't** set body prose in mono or a file path in sans. The machine/human split is load-bearing.

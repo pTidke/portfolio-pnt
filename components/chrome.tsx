@@ -117,7 +117,7 @@ export function FileTree({
       );
     }
 
-    /* leaf — the résumé is a file to open, everything else opens a dialog */
+    /* leaf — the résumé is a file to open, everything else opens a page */
     const active = !!node.modal && activeModal === node.modal;
     const className =
       "flex w-full min-w-0 items-center gap-2 text-left font-mono text-[13px] no-underline transition-colors " +

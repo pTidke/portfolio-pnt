@@ -113,6 +113,31 @@ describe("navigation", { concurrency: 4 }, () => {
     await at(p, "#contact", "contact");
     await p.keyboard.press("Escape");
     await at(p, "");
+    await focused(p, '[data-box="experience"]');
+  });
+
+  it("focus has somewhere to go even if the click that opened a page left none", { hash: "#projects" }, async (p) => {
+    await at(p, "#projects");
+    // as in Safari, where a clicked button does not take the focus
+    await p.evaluate(() => {
+      document.activeElement.blur();
+      [...document.querySelectorAll('nav[aria-label="Main"] button')].find((b) => b.textContent === "contact").click();
+    });
+    await at(p, "#contact", "contact");
+    await p.keyboard.press("Escape");
+    await at(p, "#projects");
+    await focused(p, "[data-graph] [data-box]");
+  });
+
+  it("a box is a link: it can be opened in a new tab", {}, async (p) => {
+    for (const [id, hash] of [["projects", "#projects"], ["proj:0", "#projects/ragnaroq"]]) {
+      const here = await p.evaluate(() => location.hash);
+      const [tab] = await Promise.all([p.context().waitForEvent("page"), box(p, id).click({ modifiers: ["ControlOrMeta"] })]);
+      await tab.waitForURL((u) => u.hash === hash);
+      await tab.close();
+      assert.equal(await p.evaluate(() => location.hash), here);
+      if (id === "projects") await box(p, id).click();
+    }
   });
 
   both("escape twice at once ends at home with the history intact", {}, async (p) => {

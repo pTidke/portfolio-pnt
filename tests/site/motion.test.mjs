@@ -358,6 +358,17 @@ describe("movement", { concurrency: 4 }, () => {
     assert.equal(await p.evaluate(() => location.hash), "");
   });
 
+  it("the line under the navigation slides from one link to the next", { hash: "#projects" }, async (p) => {
+    const line = 'nav[aria-label="Main"] [aria-current] span';
+    const was = await rect(p, line);
+    const { shots, changed } = await film(p, 'nav[aria-label="Main"] [data-link="experience"]', { line }, [0, 60, 1000]);
+    near(shots[0].line, was, undefined, 1);
+    between(shots[1].line.x, shots[0].line.x, shots[2].line.x);
+    const link = await rect(p, '[data-link="experience"]');
+    near(shots[2].line, { x: link.x + 8, w: link.w - 16 }, ["x", "w"], 1);
+    assert.ok(changed.includes("transform"));
+  });
+
   it("reduced motion: the line under the navigation does not slide", { reduce: true, hash: "#projects" }, async (p) => {
     const moved = await p.evaluate(async () => {
       const nav = document.querySelector('nav[aria-label="Main"]');
@@ -371,6 +382,26 @@ describe("movement", { concurrency: 4 }, () => {
     });
     assert.ok(moved.length <= 2, moved.join()); // where it was, and where it is
   });
+
+  for (const reduce of [false, true])
+    it(`buttons, cards and tags ${reduce ? "stay put with reduced motion" : "rise a little when pointed at"}`, { reduce }, async (p) => {
+      const rises = async (one) => {
+        const y = () => one.evaluate((e) => e.getBoundingClientRect().y);
+        await one.scrollIntoViewIfNeeded();
+        await p.mouse.move(5, 5);
+        await p.waitForTimeout(300);
+        const rest = await y();
+        await one.hover();
+        await p.waitForTimeout(300);
+        assert.equal(Math.round(rest - (await y())), reduce ? 0 : 2);
+      };
+      await rises(p.getByRole("link", { name: "Download résumé" }));
+      await p.goto(p.url().split("#")[0] + "#projects/ragnaroq");
+      await p.locator(PAGE).waitFor();
+      await settled(p);
+      await rises(p.locator(`${PAGE} a`).first());
+      await rises(p.locator(PAGE).getByText("Python", { exact: true }).locator("xpath=.."));
+    });
 
   both("only position, scale, opacity and clipping are animated", {}, async (p) => {
     const used = new Set();

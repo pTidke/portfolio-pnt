@@ -128,6 +128,22 @@ html[data-theme="light"] {
   background-size: 26px 26px;
 }
 
+/* Buttons, cards and tags rise a little when pointed at. */
+.lift {
+  transition: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-property: transform, color, border-color;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .lift:hover {
+      transform: translateY(-2px);
+    }
+  }
+  .lift:active {
+    transform: scale(0.97);
+  }
+}
+
 /* The window fills the screen; the graph and the pages scroll inside it. */
 .shell {
   height: calc(100vh - 20px);
