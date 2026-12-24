@@ -24,6 +24,36 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MAX_MESSAGE_LEN = 2000;
+const MAX_CONVERSATION_ID_LEN = 200;
+
+/* Every answer costs money, so one visitor gets a fixed number of questions per
+   window. Counts live in this instance's memory: enough to stop a loop or a bored
+   visitor, not a distributed attack (use the host's firewall for that). */
+const WINDOW_MS = 5 * 60_000;
+const MAX_PER_WINDOW = 10;
+const MAX_TRACKED = 5_000;
+const recent = new Map<string, number[]>();
+
+function overLimit(visitor: string, now = Date.now()): boolean {
+  const times = (recent.get(visitor) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (times.length >= MAX_PER_WINDOW) {
+    recent.set(visitor, times);
+    return true;
+  }
+  times.push(now);
+  recent.delete(visitor); // re-insert, so the map stays ordered by last use
+  recent.set(visitor, times);
+  if (recent.size > MAX_TRACKED) recent.delete(recent.keys().next().value!);
+  return false;
+}
+
+function visitorOf(req: Request): string {
+  return (
+    req.headers.get("x-real-ip") ??
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    "unknown"
+  );
+}
 
 /* Read an env var, trimming whitespace and any surrounding quotes. Vercel stores
    values verbatim — if a value was pasted with "quotes" they end up in the
@@ -93,6 +123,10 @@ export async function POST(req: Request) {
 
   if (!message) return bad("message is required");
   if (message.length > MAX_MESSAGE_LEN) return bad("message too long");
+  if (conversationId && conversationId.length > MAX_CONVERSATION_ID_LEN) {
+    return bad("invalid conversationId");
+  }
+  if (overLimit(visitorOf(req))) return bad("too many questions", 429);
 
   const cfg = config();
   // Non-secret diagnostic: confirms what the deployed function actually sees.

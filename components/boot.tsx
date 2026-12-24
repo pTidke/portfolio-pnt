@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { profile, BUILD, NODES } from "@/lib/data";
+import { profile, BUILD } from "@/lib/data";
 
 /* Render-style boot log: timestamped lines print in sequence, then the overlay
-   lifts to reveal the IDE. Kept short (~1.8s) and skippable (click / any key). */
+   lifts to reveal the IDE. Kept short (~1s), skippable (click / any key), and
+   played once per browser session; a direct link to a section never waits for it
+   (see the inline script in app/layout.tsx). */
 const LOG: { text: string; accent?: boolean }[] = [
   { text: "incoming request — resolving prajwal.tidke" },
   { text: "waking warehouse · cold start" },
   { text: "dbt run --select portfolio" },
-  { text: `compiling ${NODES.length} models` },
+  { text: `compiling ${BUILD.pass} models` },
   { text: "materializing lineage graph" },
   { text: "injecting environment · theme · fonts" },
   { text: `build → PASS=${BUILD.pass} WARN=${BUILD.warn} ERROR=${BUILD.error}` },
@@ -37,9 +39,9 @@ export default function BootSequence({ onDone }: { onDone: () => void }) {
       setN(i);
       if (i >= LOG.length) {
         clearInterval(id);
-        setTimeout(onDone, 620);
+        setTimeout(onDone, 260);
       }
-    }, 165);
+    }, 85);
 
     const skip = () => {
       clearInterval(id);
@@ -66,8 +68,9 @@ export default function BootSequence({ onDone }: { onDone: () => void }) {
     <motion.div
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
-      className="dot-grid fixed inset-0 z-[2000] flex flex-col items-center justify-center px-6"
+      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+      aria-hidden
+      className="boot dot-grid fixed inset-0 z-[2000] flex flex-col items-center justify-center px-6"
       style={{ background: "var(--c-base)" }}
     >
       <div className="w-full max-w-[680px] font-mono">
@@ -76,7 +79,7 @@ export default function BootSequence({ onDone }: { onDone: () => void }) {
           className="mb-7 border bg-code px-6 py-5"
           style={{ borderColor: "var(--c-line-mid)", boxShadow: "var(--shadow-node)" }}
         >
-          <div className="mb-2 flex items-center gap-[7px] text-[10px] tracking-[2px] text-ink-lower">
+          <div className="mb-2 flex items-center gap-[7px] text-[11px] tracking-[2px] text-ink-lower">
             <span className="dot inline-block h-[7px] w-[7px] bg-accent-green" />
             BOOT · src.prajwal
           </div>
@@ -109,7 +112,7 @@ export default function BootSequence({ onDone }: { onDone: () => void }) {
           ))}
         </div>
 
-        <div className="mt-7 text-[10px] tracking-[1.5px] text-ink-lower">
+        <div className="mt-7 text-[11px] tracking-[1.5px] text-ink-lower">
           press any key to skip
         </div>
       </div>

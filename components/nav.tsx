@@ -48,7 +48,10 @@ export default function NavHeader({
   if (modalLabel) crumbs.push({ label: modalLabel });
 
   return (
-    <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-panel px-4 py-[10px]">
+    <nav
+      aria-label="Main"
+      className="flex flex-none flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-panel px-4 py-[10px]"
+    >
       {/* breadcrumb */}
       <div className="flex items-center gap-2 font-mono text-[12px]">
         {crumbs.map((c, i) => {
@@ -81,6 +84,7 @@ export default function NavHeader({
             <button
               key={l.key}
               onClick={() => onNav(l.key)}
+              aria-current={on || undefined}
               className="relative px-[10px] py-[5px] transition-colors"
               style={{ color: on ? "var(--c-ink)" : "var(--c-ink-ghost)" }}
             >
@@ -99,6 +103,7 @@ export default function NavHeader({
         <span className="mx-1 h-4 w-px bg-line-mid" />
         <button
           onClick={() => onNav("contact")}
+          aria-current={activeNav === "contact" || undefined}
           className="px-[10px] py-[5px] transition-colors"
           style={{ color: activeNav === "contact" ? "var(--c-ink)" : "var(--c-ink-ghost)" }}
         >
@@ -118,6 +123,6 @@ export default function NavHeader({
           ↓ resume.pdf
         </motion.a>
       </div>
-    </div>
+    </nav>
   );
 }

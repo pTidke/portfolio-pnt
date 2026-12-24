@@ -11,6 +11,9 @@ import {
   CERTIFICATES,
   PHOTOS,
   TOOL_COLORS,
+  accentColor,
+  employer,
+  skillFile,
 } from "@/lib/data";
 import type { ModalId, SectionId, ExternalLink, Photo } from "@/lib/types";
 import { EASE, Item } from "./motion";
@@ -53,7 +56,7 @@ function ExtLink({
       whileTap={{ scale: 0.97 }}
       transition={{ duration: 0.18, ease: EASE }}
       className={
-        "inline-flex items-center gap-[7px] font-mono text-[12px] no-underline " +
+        "inline-flex items-center gap-[7px] font-mono text-[12px] no-underline max-[879px]:min-h-[44px] " +
         (primary
           ? "font-bold px-[14px] py-[7px]"
           : "border border-line-mid bg-card px-[11px] py-[6px] text-ink-muted hover:text-ink")
@@ -63,72 +66,6 @@ function ExtLink({
       <span aria-hidden>{LINK_GLYPH[link.kind || "repo"]}</span>
       <span>{link.label}</span>
     </motion.a>
-  );
-}
-
-/* ── IDENTITY ──────────────────────────────────────────────────────────── */
-const identityCode: CodeLine[] = [
-  [["{{ config(materialized=", "jinja"], ["'source'", "str"], [") }}", "jinja"]],
-  [],
-  [["select", "kw"]],
-  [["  '" + profile.name + "'", "str"], ["  as name,"]],
-  [["  '" + profile.title + "'", "str"], ["  as title,"]],
-  [["  '" + profile.focus + "'", "str"], ["  as focus,"]],
-  [["  true", "bool"], ["          as open_to_work"]],
-  [["from", "kw"], [" raw.me"]],
-];
-
-function Identity({ accent }: { accent: string }) {
-  return (
-    <SectionShell
-      accent="blue"
-      path="models / identity.sql"
-      layer="source"
-      code={identityCode}
-      compiled="COMPILED · 1 row"
-    >
-      <Item>
-        <div className="mt-4 font-mono text-[13px] text-accent-blue">
-          {profile.handle}
-        </div>
-      </Item>
-      <Item>
-        <h1 className="mt-1 text-[40px] font-semibold leading-[1.05] tracking-[-0.5px] text-ink-bright">
-          {profile.name}
-        </h1>
-      </Item>
-      <Item>
-        <div className="mt-1 text-[16px] text-ink-muted">
-          {profile.title} <span className="text-ink-lower">·</span>{" "}
-          {profile.focus}
-        </div>
-      </Item>
-      <Item>
-        <div className="mt-4 flex flex-wrap items-center gap-[10px]">
-          <StatusPill />
-          <span className="font-mono text-[12px] text-ink-ghost">
-            {profile.location}
-          </span>
-          <span className="font-mono text-[12px] text-ink-ghost">
-            {profile.tenure}
-          </span>
-        </div>
-      </Item>
-      <Item>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {profile.tags.map((t) => (
-            <Tag key={t} small color={TOOL_COLORS[t]}>
-              {t}
-            </Tag>
-          ))}
-        </div>
-      </Item>
-      <Item>
-        <div className="mt-5">
-          <ResumeButton accent={accent} />
-        </div>
-      </Item>
-    </SectionShell>
   );
 }
 
@@ -147,23 +84,26 @@ function Experience() {
       layer="staging"
       code={expCode}
       compiled={`COMPILED · ${EXPERIENCE.length} rows`}
+      title="Experience"
     >
       <div className="mt-4 flex flex-col gap-3">
         {EXPERIENCE.map((e, i) => (
-          <Item key={e.company}>
+          <Item key={e.file}>
             <motion.div
+              id={`m-exp${i}`}
+              tabIndex={-1}
               whileHover={i === 0 ? { y: -2 } : { y: -2, borderColor: "var(--c-line-hover)" }}
               transition={{ duration: 0.18, ease: EASE }}
               className={
-                "border bg-card px-[17px] py-[15px] " +
+                "scroll-mt-[72px] border bg-card px-[17px] py-[15px] outline-none " +
                 (i === 0 ? "border-accent-teal" : "border-line")
               }
             >
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <div className="text-[17px] font-semibold text-ink-bright">
+                <h3 className="text-[17px] font-semibold text-ink-bright">
                   {e.role}{" "}
-                  <span className="font-normal text-ink-low">· {e.company}</span>
-                </div>
+                  <span className="font-normal text-ink-muted">· {employer(e)}</span>
+                </h3>
                 <div className="flex items-center gap-2 font-mono text-[12px] text-ink-ghost">
                   {i === 0 && (
                     <span className="text-accent-teal">● latest</span>
@@ -183,7 +123,7 @@ function Experience() {
               </div>
               {e.link && (
                 <div className="mt-[13px]">
-                  <ExtLink link={e.link} primary accent="var(--c-accent-teal)" />
+                  <ExtLink link={e.link} primary accent={accentColor.teal} />
                 </div>
               )}
             </motion.div>
@@ -210,14 +150,17 @@ function Skills() {
       layer="staging"
       code={skillsCode}
       compiled={`COMPILED · ${SKILLS.length} domains`}
+      title="Skills"
     >
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {SKILLS.map((d) => (
+        {SKILLS.map((d, i) => (
           <Item key={d.name}>
             <motion.div
+              id={`m-skill${i}`}
+              tabIndex={-1}
               whileHover={{ y: -3, borderColor: "var(--c-line-hover)" }}
               transition={{ duration: 0.2, ease: EASE }}
-              className="flex h-full flex-col border border-line bg-card p-[15px]"
+              className="flex h-full scroll-mt-[72px] flex-col border border-line bg-card p-[15px] outline-none"
             >
               {(() => {
                 const c = `var(--c-accent-${d.accent || "teal"})`;
@@ -229,11 +172,11 @@ function Skills() {
                           className="inline-block h-[7px] w-[7px] flex-none"
                           style={{ background: c }}
                         />
-                        <span className="font-mono text-[12px]" style={{ color: c }}>
+                        <h3 className="font-mono text-[12px]" style={{ color: c }}>
                           {d.name}
-                        </span>
+                        </h3>
                       </div>
-                      <span className="font-mono text-[11px] text-ink-ghost opacity-60">
+                      <span className="font-mono text-[11px] text-ink-ghost">
                         {d.tools.length}
                       </span>
                     </div>
@@ -275,6 +218,7 @@ function EducationSection() {
       layer="source"
       code={eduCode}
       compiled={`COMPILED · ${EDUCATION.length} rows`}
+      title="Education"
     >
       <div className="mt-4 flex flex-col gap-3">
         {EDUCATION.map((ed) => (
@@ -286,9 +230,9 @@ function EducationSection() {
               style={{ borderColor: `var(--c-accent-${ed.accent || "blue"})` }}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <div className="text-[17px] font-semibold text-ink-bright">
+                <h3 className="text-[17px] font-semibold text-ink-bright">
                   {ed.degree}
-                </div>
+                </h3>
                 <div className="font-mono text-[12px] text-ink-ghost">
                   {ed.span}
                 </div>
@@ -320,7 +264,7 @@ function EducationSection() {
 }
 
 /* ── PROJECT (one per id) ──────────────────────────────────────────────── */
-function ProjectSection({ id, accent }: { id: SectionId; accent: string }) {
+function ProjectSection({ id }: { id: SectionId }) {
   const p = PROJECTS.find((x) => x.id === id)!;
   const projCode: CodeLine[] = [
     [["select", "kw"], [" problem, approach, outcome"]],
@@ -333,23 +277,27 @@ function ProjectSection({ id, accent }: { id: SectionId; accent: string }) {
       layer="mart"
       code={projCode}
       compiled="COMPILED · case study"
+      title={p.name}
+      aside={p.status}
     >
-      <Item>
-        <h2 className="mt-[10px] text-[24px] font-semibold text-ink-bright">
-          {p.name}
-        </h2>
-      </Item>
       <div className="mt-[18px] flex flex-wrap gap-[14px]">
         {[
-          { label: "problem", text: p.problem },
-          { label: "approach", text: p.approach },
-          ...(p.outcome ? [{ label: "outcome", text: p.outcome }] : []),
+          { label: "problem" as const, text: p.problem },
+          { label: "approach" as const, text: p.approach },
+          ...(p.outcome ? [{ label: "outcome" as const, text: p.outcome }] : []),
         ].map((b) => (
-          <Item key={b.label} className="min-w-[200px] flex-1">
+          <Item
+            key={b.label}
+            className={
+              "min-w-[200px] " +
+              // the approach is the longest text, the outcome closes the story
+              { problem: "flex-1", approach: "flex-[2]", outcome: "basis-full" }[b.label]
+            }
+          >
             <div className="h-full border border-line bg-card p-[14px]">
-              <div className="font-mono text-[11px] text-accent-amber">
+              <h3 className="font-mono text-[11px] text-accent-amber">
                 {b.label}
-              </div>
+              </h3>
               <div className="mt-[6px] text-[14.5px] leading-[1.5] text-ink-dim">
                 {b.text}
               </div>
@@ -358,10 +306,10 @@ function ProjectSection({ id, accent }: { id: SectionId; accent: string }) {
         ))}
       </div>
       <Item>
-        <div className="mt-4 flex flex-wrap items-center gap-4 border border-line-mid bg-inset px-[18px] py-4">
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4 border border-line-mid bg-inset sm:gap-x-4 px-[18px] py-4">
           {p.metrics.map((m, i) => (
             <div key={m.label} className="flex items-center gap-4">
-              {i > 0 && <span className="h-9 w-px bg-line-mid" />}
+              {i > 0 && <span className="hidden h-9 w-px bg-line-mid sm:block" />}
               <div>
                 <div className="font-mono text-[11px] text-ink-ghost">
                   {m.label}
@@ -375,7 +323,7 @@ function ProjectSection({ id, accent }: { id: SectionId; accent: string }) {
               </div>
             </div>
           ))}
-          <div className="ml-auto flex flex-wrap gap-[6px]">
+          <div className="flex flex-wrap gap-[6px] sm:ml-auto">
             {p.stack.map((s) => (
               <Tag key={s} small color={TOOL_COLORS[s]}>
                 {s}
@@ -423,6 +371,7 @@ function Contact({ accent }: { accent: string }) {
       layer="exposure"
       code={contactCode}
       compiled="COMPILED · exposure"
+      title="Contact"
     >
       <Item>
         <div className="mt-4 flex flex-wrap items-center gap-[10px]">
@@ -437,14 +386,15 @@ function Contact({ accent }: { accent: string }) {
           <Item key={l.tag}>
             <motion.a
               href={l.href}
+              {...(l.href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
               whileHover={{ y: -2, borderColor: "var(--c-line-hover)" }}
               transition={{ duration: 0.18, ease: EASE }}
-              className="flex items-center gap-[10px] border border-line bg-card px-[15px] py-[13px] no-underline"
+              className="flex min-h-[44px] items-center gap-[10px] border border-line bg-card px-[15px] py-[13px] no-underline"
             >
               <span className="font-mono text-[12px] text-accent-green">
                 {l.tag}
               </span>
-              <span className="font-mono text-[13px] text-ink-soft">
+              <span className="min-w-0 break-words font-mono text-[13px] text-ink-soft">
                 {l.value}
               </span>
             </motion.a>
@@ -453,7 +403,7 @@ function Contact({ accent }: { accent: string }) {
       </div>
       <Item>
         <div className="mt-[18px]">
-          <ResumeButton accent={accent} label="↓ download resume.pdf" />
+          <ResumeButton accent={accent} label="↓ download resume.pdf" large />
         </div>
       </Item>
     </SectionShell>
@@ -470,18 +420,15 @@ function ExperienceModal({ index }: { index: number }) {
   return (
     <SectionShell
       accent="teal"
-      path={`models / experience / exp_${index + 1}.sql`}
+      path={`models / experience / ${e.file}`}
       layer="staging"
       code={code}
       compiled="COMPILED · 1 row"
+      title={e.role}
+      aside={e.span}
     >
       <Item>
-        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-[24px] font-semibold text-ink-bright">
-            {e.role} <span className="font-normal text-ink-low">· {e.company}</span>
-          </h2>
-          <span className="font-mono text-[12px] text-ink-ghost">{e.span}</span>
-        </div>
+        <p className="mt-1 text-[16px] text-ink-muted">{employer(e)}</p>
       </Item>
       <Item>
         <p className="mt-3 max-w-[640px] text-[14.5px] leading-[1.6] text-ink-soft">
@@ -492,14 +439,14 @@ function ExperienceModal({ index }: { index: number }) {
       {e.link && (
         <Item>
           <div className="mt-4">
-            <ExtLink link={e.link} primary accent="var(--c-accent-teal)" />
+            <ExtLink link={e.link} primary accent={accentColor.teal} />
           </div>
         </Item>
       )}
 
       <Item>
         <div className="mt-8 mb-4 flex items-center gap-4">
-          <div className="uppercase tracking-widest text-[11px] font-mono text-ink-ghost">Details</div>
+          <h3 className="font-mono text-[11px] uppercase tracking-widest text-ink-ghost">Details</h3>
           <div className="h-px flex-1 bg-line-mid" />
         </div>
         <div className="flex flex-col gap-[10px] font-mono text-[13px]">
@@ -520,14 +467,14 @@ function ExperienceModal({ index }: { index: number }) {
 
       <Item>
         <div className="mt-8 mb-4 flex items-center gap-4">
-          <div className="uppercase tracking-widest text-[11px] font-mono text-ink-ghost">Columns</div>
+          <h3 className="font-mono text-[11px] uppercase tracking-widest text-ink-ghost">Columns</h3>
           <div className="h-px flex-1 bg-line-mid" />
         </div>
-        <div className="flex flex-col rounded-[6px] border border-line bg-card">
+        <div className="flex flex-col border border-line bg-card">
           {e.columns?.map((col, i) => (
             <div
               key={col.label}
-              className={`flex items-center justify-between p-[12px] px-[16px] font-mono text-[12.5px] ${i > 0 ? "border-t border-line" : ""
+              className={`flex items-center justify-between gap-4 p-[12px] px-[16px] font-mono text-[12.5px] ${i > 0 ? "border-t border-line" : ""
                 }`}
             >
               <span className="font-semibold text-ink-bright">{col.label}</span>
@@ -553,25 +500,21 @@ function ExperienceModal({ index }: { index: number }) {
 /* ── single skill-domain modal view ────────────────────────────────────── */
 function SkillModal({ index }: { index: number }) {
   const d = SKILLS[index];
-  const slug = d.name.split(" ")[0];
+  const file = skillFile(d);
   const code: CodeLine[] = [
     [["models:", "kw"]],
-    [["  - "], ["name:", "kw"], [` ${slug}`]],
+    [["  - "], ["name:", "kw"], [` ${file.replace(".yml", "")}`]],
     [["    "], ["tools:", "kw"], [` [${d.tools.join(", ")}]`]],
   ];
   return (
     <SectionShell
       accent="teal"
-      path={`models / skills / ${slug}.yml`}
+      path={`models / skills / ${file}`}
       layer="staging"
       code={code}
       compiled={`COMPILED · ${d.tools.length} tools`}
+      title={d.name}
     >
-      <Item>
-        <h2 className="mt-3 text-[24px] font-semibold text-ink-bright">
-          {d.name}
-        </h2>
-      </Item>
       <Item>
         <div className="mt-4 flex flex-wrap gap-[10px]">
           {d.tools.map((t) => (
@@ -597,35 +540,44 @@ function CertificatesSection() {
       layer="source"
       code={certCode}
       compiled={`COMPILED · ${CERTIFICATES.length} rows`}
+      title="Certificates & awards"
     >
       <div className="mt-4 flex flex-col gap-3">
-        {CERTIFICATES.map((c) => (
-          <Item key={c.title}>
-            <motion.a
-              href={c.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              whileHover={{ y: -2, borderColor: "var(--c-line-hover)" }}
-              transition={{ duration: 0.18, ease: EASE }}
-              className="block border border-line bg-card px-[17px] py-[15px] no-underline"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-[17px] font-semibold text-ink-bright">
-                    {c.title}
-                  </span>
-                  <span className="font-mono text-[10px] text-accent-amber opacity-60">↗</span>
-                </div>
-                <div className="font-mono text-[12px] text-ink-ghost">
-                  {c.span}
-                </div>
+        {CERTIFICATES.map((c) => {
+          const card = "block border border-line bg-card px-[17px] py-[15px] no-underline";
+          const body = (
+            <>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h3 className="text-[17px] font-semibold text-ink-bright">
+                  {c.title}
+                  {c.href && (
+                    <span aria-hidden className="ml-2 font-mono text-[11px] text-accent-amber">↗</span>
+                  )}
+                </h3>
+                <div className="font-mono text-[12px] text-ink-ghost">{c.span}</div>
               </div>
-              <div className="mt-1 font-mono text-[13px] text-accent-amber">
-                {c.issuer}
-              </div>
-            </motion.a>
-          </Item>
-        ))}
+              <div className="mt-1 font-mono text-[13px] text-accent-amber">{c.issuer}</div>
+            </>
+          );
+          return (
+            <Item key={c.title}>
+              {c.href ? (
+                <motion.a
+                  href={c.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  whileHover={{ y: -2, borderColor: "var(--c-line-hover)" }}
+                  transition={{ duration: 0.18, ease: EASE }}
+                  className={card}
+                >
+                  {body}
+                </motion.a>
+              ) : (
+                <div className={card}>{body}</div>
+              )}
+            </Item>
+          );
+        })}
       </div>
     </SectionShell>
   );
@@ -651,9 +603,10 @@ function PhotoCard({ p, className, style }: { p: Photo; className?: string; styl
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={p.src}
-        alt={p.title ?? "Photograph"}
+        src={p.thumb}
+        alt={p.alt ?? ""}
         loading="lazy"
+        decoding="async"
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
       />
       {/* metadata — slides up on hover */}
@@ -665,12 +618,12 @@ function PhotoCard({ p, className, style }: { p: Photo; className?: string; styl
             </div>
           )}
           {p.settings && (
-            <div className="font-mono text-[11px] font-medium" style={{ color: "#c4b5fd" }}>
+            <div className="font-mono text-[11px] font-medium text-white">
               {p.settings}
             </div>
           )}
           {(p.camera || p.location || p.year) && (
-            <div className="mt-[1px] truncate font-mono text-[10px] text-white/70">
+            <div className="mt-[1px] truncate font-mono text-[11px] text-white/80">
               {[p.location, p.camera, p.year].filter(Boolean).join(" · ")}
             </div>
           )}
@@ -763,20 +716,16 @@ function shuffle<T>(arr: T[]): T[] {
   return out;
 }
 
-function GallerySection() {
-  const filledPhotos = useMemo(() => {
-    return PHOTOS.map((p) => ({
-      ...p,
-      camera: p.camera || "iPhone 17 Pro",
-      settings: p.settings || "24mm f/1.78 ISO 100",
-      year: p.year || "2025",
-    }));
-  }, []);
+/* On a phone the gallery sits in the middle of the page rather than in its own
+   dialog, so it opens with a few frames and leaves the rest to the visitor. */
+const PREVIEW = 8;
 
+function GallerySection({ preview }: { preview?: boolean }) {
   // Shuffle after mount only — keeps SSR/first paint deterministic (no hydration
-  // mismatch); reshuffles every time the gallery modal opens, since it remounts.
-  const [photos, setPhotos] = useState(filledPhotos);
-  useEffect(() => setPhotos(shuffle(filledPhotos)), [filledPhotos]);
+  // mismatch); reshuffles every time the gallery opens, since it remounts.
+  const [photos, setPhotos] = useState(PHOTOS);
+  const [all, setAll] = useState(!preview);
+  useEffect(() => setPhotos(shuffle(PHOTOS)), []);
 
   return (
     <SectionShell
@@ -784,10 +733,11 @@ function GallerySection() {
       path="models / gallery.parquet"
       layer="exposure"
       code={galleryCode}
-      compiled={`COMPILED · ${filledPhotos.length} frames`}
+      compiled={`COMPILED · ${PHOTOS.length} frames`}
+      title="Photography"
     >
       <Item>
-        <p className="mt-4 max-w-[560px] text-[14.5px] leading-[1.5] text-ink-dim">
+        <p className="mt-3 max-w-[560px] text-[14.5px] leading-[1.5] text-ink-dim">
           What I shoot when I&apos;m away from the keyboard. Same instinct as the
           pipelines — find the signal, frame it cleanly. More on{" "}
           <motion.a
@@ -802,7 +752,15 @@ function GallerySection() {
           </motion.a>
         </p>
       </Item>
-      <BentoGallery photos={photos} />
+      <BentoGallery photos={all ? photos : photos.slice(0, PREVIEW)} />
+      {!all && (
+        <button
+          onClick={() => setAll(true)}
+          className="mt-4 min-h-[44px] w-full border border-line-mid font-mono text-[13px] text-ink-muted"
+        >
+          show all {PHOTOS.length} photos
+        </button>
+      )}
     </SectionShell>
   );
 }
@@ -817,7 +775,7 @@ export function ModalBody({ id, accent }: { id: ModalId; accent: string }) {
   if (id === "gallery") return <GallerySection />;
   const [kind, nStr] = id.split(":");
   const i = Number(nStr);
-  if (kind === "proj") return <ProjectSection id={PROJECTS[i].id} accent={accent} />;
+  if (kind === "proj") return <ProjectSection id={PROJECTS[i].id} />;
   if (kind === "exp") return <ExperienceModal index={i} />;
   if (kind === "skill") return <SkillModal index={i} />;
   return null;
@@ -831,14 +789,13 @@ export function Section({
   id: SectionId;
   accent: string;
 }) {
-  if (id === "identity") return <Identity accent={accent} />;
-  if (id === "about") return <AboutMd />;
+  if (id === "about") return <AboutMd title="About" />;
   if (id === "experience") return <Experience />;
   if (id === "skills") return <Skills />;
   if (id === "education") return <EducationSection />;
   if (id === "certificates") return <CertificatesSection />;
-  if (id === "gallery") return <GallerySection />;
+  if (id === "gallery") return <GallerySection preview />;
   if (id === "contact") return <Contact accent={accent} />;
-  if (id.startsWith("p")) return <ProjectSection id={id} accent={accent} />;
+  if (id.startsWith("p")) return <ProjectSection id={id} />;
   return null;
 }

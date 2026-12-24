@@ -1,4 +1,4 @@
-import { EXPERIENCE, PROJECTS, SKILLS } from "./data";
+import { CERTIFICATES, EXPERIENCE, PROJECTS, SKILLS, employer, skillFile } from "./data";
 import type { GNode, ModalId, ViewId } from "./types";
 
 /* Root source node, anchored on the left of every view. */
@@ -7,21 +7,21 @@ export const ROOT: GNode = {
   kind: "SOURCE",
   title: "Prajwal Tidke",
   label: "src.prajwal",
-  sub: "Data engineer",
+  sub: "",
   body: "The source everything descends from.",
   accent: "blue",
   modal: "about",
 };
 
-/* Overview: the four top-level models. */
+/* Overview: the three top-level models. */
 export const MAINS: GNode[] = [
   {
     id: "about",
     kind: "SOURCE",
     title: "About",
     label: "src.about",
-    sub: "Bio, timeline & education",
-    body: "Who I am, the timeline, and what I optimize for.",
+    sub: "education & skills",
+    body: "Who I am and what I work with.",
     accent: "blue",
     expandTo: "about",
   },
@@ -41,7 +41,7 @@ export const MAINS: GNode[] = [
     title: "Projects",
     label: "mart.projects",
     sub: `${PROJECTS.length} case studies`,
-    body: "Standalone builds, mostly from the masters.",
+    body: "Things I have built and shipped.",
     accent: "amber",
     expandTo: "projects",
   },
@@ -78,8 +78,8 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
         kind: "MART",
         title: "Certificates",
         label: "mart.certificates",
-        sub: "2 awards",
-        body: "Awards and certifications.",
+        sub: `${CERTIFICATES.length} certificates & awards`,
+        body: "Certifications and awards.",
         accent: "amber",
         modal: "certificates",
       },
@@ -100,7 +100,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
     children: EXPERIENCE.map((e, i) => ({
       id: `exp${i}`,
       kind: "STAGING",
-      title: e.company,
+      title: employer(e),
       label: `stg.exp_${i + 1}`,
       sub: e.role,
       body: `${e.role} · ${e.span}`,
@@ -115,7 +115,7 @@ export const SUB: Record<Exclude<ViewId, "overview">, SubView> = {
       kind: "MART",
       title: p.name,
       label: `mart.${p.slug}`,
-      sub: "case study",
+      sub: p.status ?? "case study",
       body: p.problem,
       accent: "amber",
       modal: `proj:${i}` as const,
@@ -142,13 +142,13 @@ export function modalLabel(id: ModalId): string {
   if (id === "contact") return "contact.md";
   if (id === "education") return "education.sql";
   if (id === "skills") return "skills.yml";
-  if (id === "certificates") return "certificates.md";
+  if (id === "certificates") return "certificates.sql";
   if (id === "gallery") return "gallery.parquet";
   const [kind, nStr] = id.split(":");
   const i = Number(nStr);
   if (kind === "proj") return PROJECTS[i].file;
-  if (kind === "exp") return `exp_${i + 1}.sql`;
-  if (kind === "skill") return `${SKILLS[i].name.split(" ")[0]}.yml`;
+  if (kind === "exp") return EXPERIENCE[i].file;
+  if (kind === "skill") return skillFile(SKILLS[i]);
   return "";
 }
 
@@ -157,11 +157,11 @@ export function modalNav(id: ModalId): "about" | "education" | "contact" | "expe
   if (id === "about") return "about";
   if (id === "contact") return "contact";
   if (id === "education") return "education";
-  if (id === "skills") return "about";
+  if (id === "skills") return "skills";
   if (id === "certificates") return "about";
   if (id === "gallery") return "about";
   const kind = id.split(":")[0];
   if (kind === "proj") return "projects";
   if (kind === "exp") return "experience";
-  return "about";
+  return "skills";
 }
